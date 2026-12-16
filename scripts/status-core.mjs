@@ -687,5 +687,5 @@ const xml = (value) =>
       })[c],
   );
 export function renderFeed(incidents) {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Furries PH status</title><link>https://status.furries.ph</link><description>Platform incidents and maintenance updates</description>${incidents.flatMap((i) => i.updates.map((u) => `<item><title>${xml(i.title)} — ${xml(i.status)}</title><guid isPermaLink="false">${xml(i.id)}:${xml(u.at)}</guid><link>https://status.furries.ph/#incident-${xml(encodeURIComponent(i.id))}</link><pubDate>${new Date(u.at).toUTCString()}</pubDate><description>${xml(u.message)}</description></item>`)).join("")}</channel></rss>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Furries PH status</title><link>https://status.furries.ph</link><description>Platform incidents and maintenance updates</description>${incidents.flatMap((i) => i.updates.map((u) => `<item><title>${xml(i.title)} - ${xml(i.status)}</title><guid isPermaLink="false">${xml(i.id)}:${xml(u.at)}</guid><link>https://status.furries.ph/#incident-${xml(encodeURIComponent(i.id))}</link><pubDate>${new Date(u.at).toUTCString()}</pubDate><description>${xml(u.message)}</description></item>`)).join("")}</channel></rss>\n`;
 }

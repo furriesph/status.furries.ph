@@ -17,7 +17,7 @@ const services = catalog as Service[];
 const groups = [...new Set(services.map((service) => service.group))];
 export function meta() {
   return [
-    { title: "Furries PH — Platform status" },
+    { title: "Furries PH - Platform status" },
     {
       name: "description",
       content:
@@ -132,7 +132,7 @@ export default function StatusPage() {
                     hour: "2-digit",
                     minute: "2-digit",
                   })
-                : "—"}
+                : " - "}
             </dd>
           </div>
           <div>
