@@ -1,12 +1,14 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { ExternalLink } from "lucide-react";
 import { statusDownloadUrl } from "./lib/status";
+import { themeHeadScript } from "./lib/theme";
+import { ThemeSwitcher } from "./components/theme-switcher";
 import "./styles.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head><script defer data-cfasync="false" data-fph-issue-reporter="" data-site="status" data-api-base="https://api.furries.ph" src="https://api.furries.ph/public/site-reports/widget.js" />
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeHeadScript }} /><script defer data-cfasync="false" data-fph-issue-reporter="" data-site="status" data-api-base="https://api.furries.ph" src="https://api.furries.ph/public/site-reports/widget.js" />
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#FF4522" />
@@ -29,12 +31,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <strong>furries.ph</strong>
               <span>/ status</span>
             </a>
-            <nav aria-label="External resources">
-              <a href="https://furries.ph">
-                Platform <ExternalLink size={13} />
-              </a>
-              <a href={statusDownloadUrl}>Status JSON</a>
-            </nav>
+            <div className="topbar-end">
+              <nav aria-label="External resources">
+                <a href="https://furries.ph">
+                  Platform <ExternalLink size={13} />
+                </a>
+                <a href={statusDownloadUrl}>Status JSON</a>
+              </nav>
+              <ThemeSwitcher />
+            </div>
           </div>
         </header>
         {children}

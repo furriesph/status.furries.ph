@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add Midnight and AMOLED dark themes with a System default and a top bar theme switcher. The choice is shared across furries.ph subdomains; status colours lighten on dark to stay readable and distinct.
 - Add Sanity shared-asset and document-pool counters from verified plan allowances, plus response-header API rate-window reporting when available.
 - Fix public snapshot delivery so browser clients load the current CORS-enabled `status-data` branch feed instead of treating fresh observations as unavailable.
 - Read the public GitHub Contents payload for live checks, avoiding raw-file CDN responses that can remain stale beyond the monitoring freshness window.
