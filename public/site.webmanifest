@@ -1,0 +1,11 @@
+{
+  "name": "Furries PH Status",
+  "short_name": "FPH Status",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "theme_color": "#FF4522",
+  "background_color": "#FFF8F0",
+  "display": "browser"
+}

@@ -1,5 +1,5 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
-import { PawPrint, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { statusDownloadUrl } from "./lib/status";
 import "./styles.css";
 
@@ -9,8 +9,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head><script defer data-cfasync="false" data-fph-issue-reporter="" data-site="status" data-api-base="https://api.furries.ph" src="https://api.furries.ph/public/site-reports/widget.js" />
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#faf8fc" />
+        <meta name="theme-color" content="#FF4522" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/site.webmanifest" />
+        <link rel="preload" href="/fonts/rethink-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <Meta />
         <Links />
       </head>
@@ -21,7 +25,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <header className="topbar">
           <div className="shell topbar-inner">
             <a href="/" className="brand">
-              <PawPrint aria-hidden="true" />
+              <img src="/brand/furriesph-mark.svg" alt="Furries PH" width={28} height={28} />
               <strong>furries.ph</strong>
               <span>/ status</span>
             </a>
