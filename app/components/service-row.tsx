@@ -3,7 +3,9 @@ import {
   activeIncident,
   dailyHistory,
   labels,
+  METRICS_STALE_MS,
   monitoringGap,
+  observationStaleMs,
   serviceStatus,
 } from "../lib/status";
 import type { Service, Snapshot } from "../lib/types";
@@ -190,12 +192,15 @@ function serviceMetrics(
   const metrics: Metric[] = [];
   if (observation) {
     const age = Math.max(0, now - Date.parse(observation.checkedAt));
+    // Hourly metrics components use their 75-minute stale window here too.
+    const windowMs =
+      observationStaleMs(service) === METRICS_STALE_MS ? METRICS_STALE_MS : FRESHNESS_WINDOW_MS;
     metrics.push({
       label: "Freshness window",
-      value: `${formatAge(age)} of 15 min`,
-      percent: (age / FRESHNESS_WINDOW_MS) * 100,
-      note: age < FRESHNESS_WINDOW_MS ? "Fresh observation." : "Observation is stale; health is no longer current.",
-      tone: age < FRESHNESS_WINDOW_MS * 0.8 ? "good" : "watch",
+      value: `${formatAge(age)} of ${Math.round(windowMs / 60_000)} min`,
+      percent: (age / windowMs) * 100,
+      note: age < windowMs ? "Fresh observation." : "Observation is stale; health is no longer current.",
+      tone: age < windowMs * 0.8 ? "good" : "watch",
     });
     if (observation.latencyMs != null) {
       metrics.push({

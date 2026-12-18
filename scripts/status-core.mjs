@@ -1,4 +1,6 @@
 import { PLATFORM_TARGETS } from "./probes/platform.mjs";
+import { createStatusSummaryLoader } from "./probes/status-summary.mjs";
+import { createSupabaseMetricsLoader } from "./probes/supabase.mjs";
 const STATES = [
   "operational",
   "degraded",
@@ -369,9 +371,19 @@ export async function probe(
     timeoutMs = 10000,
     env = process.env,
     signals = [],
+    summary,
+    supabaseMetrics,
   } = {},
 ) {
-  const options = { fetchImpl, now, timeoutMs, env, signals };
+  const options = {
+    fetchImpl,
+    now,
+    timeoutMs,
+    env,
+    signals,
+    summary,
+    supabaseMetrics,
+  };
   if (service.check.kind === "cms")
     return (await import("./probes/cms.mjs")).probeCms(service, options);
   if (service.check.kind === "platform")
@@ -544,13 +556,77 @@ export async function probe(
     };
   }
 }
+// Database capacity and product limits move slowly, so the privileged metrics
+// scrape runs on the first scheduled run of each UTC hour (the :07 run). Other
+// runs republish the previous observations unchanged, including checkedAt, so
+// the page shows their true age.
+export const METRICS_REUSE_MAX_AGE_MS = 75 * 60_000;
+const METRICS_TARGETS = new Set(["capacity", "limits"]);
+export function reusableMetricsObservations(
+  services,
+  previousObservations,
+  { env = process.env, at = new Date() } = {},
+) {
+  if (env?.STATUS_METRICS_EVERY_RUN === "1" || at.getUTCMinutes() < 10)
+    return null;
+  const metricsServices = services.filter(
+    (s) => s.check?.kind === "supabase" && METRICS_TARGETS.has(s.check.target),
+  );
+  const reused = new Map();
+  for (const service of metricsServices) {
+    const previous = (previousObservations ?? []).find(
+      (o) => o?.serviceId === service.id,
+    );
+    const age = at.valueOf() - Date.parse(previous?.checkedAt);
+    // Missing, too old, future-dated or gap evidence forces a fresh scrape.
+    if (
+      !previous ||
+      previous.evidence !== "direct" ||
+      !(age >= 0 && age <= METRICS_REUSE_MAX_AGE_MS)
+    )
+      return null;
+    reused.set(service.id, previous);
+  }
+  return reused;
+}
 export async function collect(services, options = {}) {
+  const reusedMetrics = reusableMetricsObservations(
+    services,
+    options.previousObservations,
+    { env: options.env ?? process.env, at: (options.now ?? (() => new Date()))() },
+  );
+  // Loaders are lazy: no request is sent unless a probe asks for the result.
+  options = {
+    ...options,
+    // Operations and platform probes share one status summary request per run.
+    summary:
+      options.summary ??
+      createStatusSummaryLoader({
+        fetchImpl: options.fetchImpl,
+        env: options.env,
+        now: options.now,
+        timeoutMs: options.timeoutMs,
+      }),
+    // Capacity and product limits share one privileged metrics scrape per run.
+    supabaseMetrics:
+      options.supabaseMetrics ??
+      createSupabaseMetricsLoader({
+        fetchImpl: options.fetchImpl,
+        env: options.env,
+        timeoutMs: options.timeoutMs,
+      }),
+  };
   const results = new Array(services.length);
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(4, services.length) }, async () => {
       while (next < services.length) {
         const index = next++;
+        const kept = reusedMetrics?.get(services[index].id);
+        if (kept) {
+          results[index] = structuredClone(kept);
+          continue;
+        }
         const result = await probe(services[index], options);
         if (Array.isArray(result.providerIncidentSync))
           options.onProviderIncidents?.({

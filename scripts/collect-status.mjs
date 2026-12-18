@@ -57,6 +57,7 @@ const observations = await collect(services, {
   signals,
   env: collectorEnv,
   now: () => now,
+  previousObservations: previous.observations,
   onProviderIncidents: (sync) => providerIncidentSyncs.push(sync),
 });
 const manualIds = new Set(operatorIncidents.map((incident) => incident.id));

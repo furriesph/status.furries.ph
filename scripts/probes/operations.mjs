@@ -1,6 +1,11 @@
 // Server-only, count-only telemetry. Never fetch message bodies, destinations,
 // payment details, tokens, or LAN payloads. A quiet queue is not proof of delivery.
-const WINDOW_MS = 15 * 60_000;
+// Counts come from the shared per-run status summary (one database request).
+import {
+  createStatusSummaryLoader,
+  summaryCounts,
+  summaryQueue,
+} from "./status-summary.mjs";
 export const operationTargets = [
   "email",
   "linked-messaging",
@@ -19,15 +24,23 @@ export async function probeOperations(
     env = process.env,
     now = () => new Date(),
     timeoutMs = 10000,
+    summary,
   } = {},
 ) {
   const date = now();
   const started = performance.now();
+  // Latency = this probe's own work plus the shared summary request duration,
+  // excluding time spent waiting on a request another probe already started.
+  let sharedWaitMs = 0;
+  let sharedElapsedMs = 0;
   const result = (status, message, evidence = "direct") => ({
     serviceId: service.id,
     status,
     checkedAt: date.toISOString(),
-    latencyMs: Math.round(performance.now() - started),
+    latencyMs: Math.max(
+      0,
+      Math.round(performance.now() - started - sharedWaitMs + sharedElapsedMs),
+    ),
     message,
     evidence,
   });
@@ -57,66 +70,22 @@ export async function probeOperations(
   if (!key) return gap("Operational telemetry credentials are not configured.");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const recent = new Date(date.valueOf() - WINDOW_MS).toISOString();
-  async function count(table, filters = {}) {
-    const url = new URL(`/rest/v1/${table}`, origin);
-    url.searchParams.set("select", "*");
-    for (const [name, value] of Object.entries(filters))
-      url.searchParams.set(name, value);
-    const response = await fetchImpl(url, {
-      method: "HEAD",
-      headers: {
-        apikey: key,
-        ...(key.startsWith("sb_secret_")
-          ? {}
-          : { authorization: `Bearer ${key}` }),
-        prefer: "count=exact",
-      },
-      redirect: "error",
-      signal: controller.signal,
-    });
-    await response.body?.cancel();
-    if (!response.ok)
-      throw new Error(response.status === 429 ? "rate-limit" : "unavailable");
-    const match = /\/(\d+)$/.exec(response.headers.get("content-range") || "");
-    if (!match || !Number.isSafeInteger(Number(match[1])))
-      throw new Error("invalid");
-    return Number(match[1]);
-  }
-  async function queue(
-    table,
-    {
-      success = "delivered",
-      failed = "failed",
-      time = "updated_at",
-      extra = {},
-      pending = "(pending,retry)",
-      due = "next_attempt_at",
-    } = {},
-  ) {
-    const [successes, failures, overdue, stalled] = await Promise.all([
-      count(table, {
-        ...extra,
-        status: `eq.${success}`,
-        [time]: `gte.${recent}`,
-      }),
-      count(table, {
-        ...extra,
-        status: `eq.${failed}`,
-        [time]: `gte.${recent}`,
-      }),
-      count(table, {
-        ...extra,
-        status: `in.${pending}`,
-        or: `(${due}.lt.${recent},and(${due}.is.null,created_at.lt.${recent}))`,
-      }),
-      count(table, {
-        ...extra,
-        status: "in.(leased,claimed,processing,delivering)",
-        [time]: `lt.${recent}`,
-      }),
-    ]);
-    return { successes, failures, overdue: overdue + stalled };
+  const loadSummary =
+    summary ??
+    createStatusSummaryLoader({ fetchImpl, env, now: () => date, timeoutMs });
+  // A failed request or a failed section ({ ok: false, error: "schema" |
+  // "busy" | "budget" | "server" }) throws; the catch below reports the same
+  // monitoring gaps as the former count requests.
+  async function sections() {
+    const waitStarted = performance.now();
+    const loaded = await loadSummary();
+    sharedWaitMs = performance.now() - waitStarted;
+    sharedElapsedMs = loaded.elapsedMs;
+    if (!loaded.ok)
+      throw new Error(
+        loaded.reason === "rate-limit" ? "rate-limit" : "unavailable",
+      );
+    return loaded.data.sections;
   }
   function totals(samples) {
     return `Last 15 min: ${samples.reduce((n, s) => n + s.successes, 0)} successful, ${samples.reduce((n, s) => n + s.failures, 0)} failed; ${samples.reduce((n, s) => n + s.overdue, 0)} overdue/stalled.`;
@@ -282,33 +251,21 @@ export async function probeOperations(
   }
   try {
     if (target === "email") {
-      const samples = await Promise.all([
-        queue("email_blast_messages", {
-          success: "sent",
-          pending: "(queued,retry_wait)",
-          due: "next_attempt_at",
-        }),
-        queue("planning_notification_outbox", {
-          extra: { channel: "eq.email" },
-        }),
-      ]);
+      const s = await sections();
+      const samples = [
+        summaryQueue(s.email_blast_messages),
+        summaryQueue(s.planning_outbox, "email"),
+      ];
       return withReadiness("Email dispatch", samples, [
         await readiness("email"),
       ]);
     }
     if (["linked-messaging", "discord", "telegram"].includes(target)) {
-      const providerChannels = {
-        discord: "(discord_bot,discord_webhook,discord_dm)",
-        telegram: "(telegram_bot,telegram_dm)",
-      };
       const providers =
         target === "linked-messaging" ? ["discord", "telegram"] : [target];
-      const samples = await Promise.all(
-        providers.map((provider) =>
-          queue("planning_notification_outbox", {
-            extra: { channel: `in.${providerChannels[provider]}` },
-          }),
-        ),
+      const s = await sections();
+      const samples = providers.map((provider) =>
+        summaryQueue(s.planning_outbox, provider),
       );
       return withReadiness(
         target === "linked-messaging"
@@ -319,22 +276,11 @@ export async function probeOperations(
       );
     }
     if (target === "sms") {
-      const ready = await count("sms_devices", {
-        status: "eq.online",
-        disabled_at: "is.null",
-        sms_permission_status: "eq.granted",
-        last_seen_at: `gte.${recent}`,
-      });
+      const s = await sections();
       // Devices and SIMs are checked separately; readiness alone is never delivery proof.
-      const sims = await count("sms_device_sims", {
-        is_active: "eq.true",
-        is_verified_for_sending: "eq.true",
-        last_seen_at: `gte.${recent}`,
-      });
-      const sample = await queue("sms_messages", {
-        pending: "(pending,retry_wait)",
-        success: "delivered",
-      });
+      const [ready] = summaryCounts(s.sms_devices, ["ready"]);
+      const [sims] = summaryCounts(s.sms_device_sims, ["ready"]);
+      const sample = summaryQueue(s.sms_messages);
       if (!ready || !sims)
         return result(
           "degraded",
@@ -347,12 +293,11 @@ export async function probeOperations(
       );
     }
     if (target === "jobs") {
-      const samples = await Promise.all([
-        queue("workspace_asset_webhook_deliveries", {
-          time: "last_attempt_at",
-        }),
-        queue("planning_notification_outbox"),
-      ]);
+      const s = await sections();
+      const samples = [
+        summaryQueue(s.workspace_asset_webhook_deliveries),
+        summaryQueue(s.planning_outbox, "all"),
+      ];
       return summarize(
         "Background dispatch",
         samples,
@@ -362,10 +307,7 @@ export async function probeOperations(
       );
     }
     if (target === "federation") {
-      const sample = await queue("social_post_variants", {
-        success: "published",
-        pending: "(queued,retry_wait)",
-      });
+      const sample = summaryQueue((await sections()).social_post_variants);
       return summarize(
         "Social publishing",
         [sample],
@@ -375,16 +317,9 @@ export async function probeOperations(
       );
     }
     if (target === "payments") {
-      const [registration, shop] = await Promise.all([
-        count("regos", {
-          payment_status: "eq.confirmed",
-          updated_at: `gte.${recent}`,
-        }),
-        count("event_shop_payments", {
-          status: "eq.confirmed",
-          updated_at: `gte.${recent}`,
-        }),
-      ]);
+      const s = await sections();
+      const [registration] = summaryCounts(s.rego_payments, ["confirmed"]);
+      const [shop] = summaryCounts(s.shop_payments, ["confirmed"]);
       // The platform has manual confirmation and reconciliation, not a configured
       // hosted payment-provider integration. Empty recent confirmations do not
       // make that internal workflow unavailable.
@@ -393,24 +328,11 @@ export async function probeOperations(
         `Manual payment confirmation and reconciliation records are readable: ${registration} registrations, ${shop} shop payments confirmed in the last 15 minutes. No hosted external checkout provider is configured; that separate prelaunch capability is not inferred.`,
       );
     }
-    const [active, seen, failed, projected] = await Promise.all([
-      count("event_lan_sync_sessions", {
-        status: "eq.active",
-        expires_at: `gt.${date.toISOString()}`,
-      }),
-      count("event_lan_sync_sessions", {
-        status: "eq.active",
-        expires_at: `gt.${date.toISOString()}`,
-        last_seen_at: `gte.${recent}`,
-      }),
-      count("event_lan_sync_operations", {
-        projection_status: "in.(rejected,quarantined,conflict)",
-        received_at: `gte.${recent}`,
-      }),
-      count("event_lan_sync_operations", {
-        projection_status: "eq.projected",
-        projected_at: `gte.${recent}`,
-      }),
+    const s = await sections();
+    const [active, seen] = summaryCounts(s.lan_sessions, ["active", "seen"]);
+    const [failed, projected] = summaryCounts(s.lan_operations, [
+      "failed",
+      "projected",
     ]);
     if (failed)
       return result(

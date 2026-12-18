@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Read queue counts and platform table checks with one aggregate database request per run (`status_operations_summary`) instead of about 60 count and read requests. Published services, rules and messages are unchanged. A lock wait or the database time budget on the monitoring query now shows as Unknown, never as an outage. Requires the partners database migration `20261217040000_status_operations_summary.sql` first.
+- Share one privileged Supabase metrics scrape between database capacity and product limits, halving metrics scrapes to one per run with identical results.
+- Scrape Supabase privileged metrics only on the first collector run of each UTC hour (144 to 24 scrapes a day) and republish the previous capacity and limits observations with their original check time on other runs. A missing, failed or older than 75 minutes observation forces a scrape; set `STATUS_METRICS_EVERY_RUN=1` to scrape every run. The page keeps these two components current for 75 minutes and every other component for 30. The 80% and 95% thresholds are unchanged.
 - Add Midnight and AMOLED dark themes with a System default and a top bar theme switcher. The choice is shared across furries.ph subdomains; status colours lighten on dark to stay readable and distinct.
 - Add Sanity shared-asset and document-pool counters from verified plan allowances, plus response-header API rate-window reporting when available.
 - Fix public snapshot delivery so browser clients load the current CORS-enabled `status-data` branch feed instead of treating fresh observations as unavailable.
