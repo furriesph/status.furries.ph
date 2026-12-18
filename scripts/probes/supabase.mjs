@@ -168,6 +168,49 @@ function authRateLimits(value) {
   return limits;
 }
 
+// Shared metrics scrape. One privileged metrics scrape per collector run feeds
+// both the capacity and the product-limits components. Resolves to
+// { status, body, elapsedMs } (body is null for a non-2xx status) or
+// { failed: true, elapsedMs } for a network error, timeout or oversized body.
+// The caller validates the origin and key before the first call.
+export function createSupabaseMetricsLoader({
+  fetchImpl = fetch,
+  env = process.env,
+  timeoutMs = 10000,
+} = {}) {
+  let pending;
+  return () => (pending ??= load());
+  async function load() {
+    const started = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const key = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+      const response = await fetchImpl(
+        new URL("/customer/v1/privileged/metrics", env.SUPABASE_URL),
+        {
+          method: "GET",
+          headers: {
+            authorization: `Basic ${Buffer.from(`service_role:${key}`).toString("base64")}`,
+          },
+          redirect: "error",
+          signal: controller.signal,
+        },
+      );
+      if (!response.ok) {
+        await response.body?.cancel();
+        return { status: response.status, body: null, elapsedMs: Date.now() - started };
+      }
+      const body = await boundedText(response);
+      return { status: response.status, body, elapsedMs: Date.now() - started };
+    } catch {
+      return { failed: true, elapsedMs: Date.now() - started };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
 export async function probeSupabase(
   service,
   {
@@ -175,14 +218,22 @@ export async function probeSupabase(
     env = process.env,
     now = () => new Date(),
     timeoutMs = 10000,
+    supabaseMetrics,
   } = {},
 ) {
   const started = Date.now();
+  // Capacity and limits latency = own work plus the shared scrape duration,
+  // excluding time spent waiting on a scrape the other component started.
+  let sharedWaitMs = 0;
+  let sharedElapsedMs = 0;
   const result = (status, message, evidence = "direct") => ({
     serviceId: service.id,
     status,
     checkedAt: now().toISOString(),
-    latencyMs: Date.now() - started,
+    latencyMs: Math.max(
+      0,
+      Math.round(Date.now() - started - sharedWaitMs + sharedElapsedMs),
+    ),
     message,
     evidence,
   });
@@ -244,31 +295,44 @@ export async function probeSupabase(
     }
     return JSON.parse(await boundedText(response));
   }
+  const isMetrics = target === "capacity" || target === "limits";
+  const loadMetrics =
+    supabaseMetrics ??
+    createSupabaseMetricsLoader({ fetchImpl, env, timeoutMs });
   try {
-    const response = await fetchImpl(new URL(paths[target], origin), {
-      method: "GET",
-      headers,
-      redirect: "error",
-      signal: controller.signal,
-    });
-    if (response.status === 429) {
-      await response.body?.cancel();
+    let status;
+    let body = null;
+    let response;
+    if (isMetrics) {
+      const waitStarted = Date.now();
+      const scrape = await loadMetrics();
+      sharedWaitMs = Date.now() - waitStarted;
+      sharedElapsedMs = scrape.elapsedMs;
+      if (scrape.failed) throw new Error("metrics");
+      status = scrape.status;
+      body = scrape.body;
+    } else {
+      response = await fetchImpl(new URL(paths[target], origin), {
+        method: "GET",
+        headers,
+        redirect: "error",
+        signal: controller.signal,
+      });
+      status = response.status;
+    }
+    if (status < 200 || status >= 300) await response?.body?.cancel();
+    if (status === 429)
       return result(
         "degraded",
         "Supabase is rate limiting monitoring requests (HTTP 429).",
       );
-    }
-    if (response.status >= 500) {
-      await response.body?.cancel();
+    if (status >= 500)
       return result("outage", "Supabase returned a server error.");
-    }
-    if (!response.ok) {
-      await response.body?.cancel();
+    if (status < 200 || status >= 300)
       return gap(
         "Supabase monitoring access failed; check collector configuration.",
       );
-    }
-    const body = await boundedText(response);
+    if (!isMetrics) body = await boundedText(response);
     if (target === "capacity" || target === "limits") {
       const usage = capacity(body);
       if (!usage)

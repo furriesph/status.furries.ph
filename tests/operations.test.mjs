@@ -4,24 +4,32 @@ import {
   probeOperations,
   operationTargets,
 } from "../scripts/probes/operations.mjs";
+import { PLATFORM_TABLES } from "../scripts/probes/platform-targets.mjs";
+import {
+  RPC_PATH,
+  isSummaryRequest,
+  statementTimeout,
+  summaryBody,
+} from "./summary-fixture.mjs";
 const now = () => new Date("2026-09-10T00:00:00Z");
 const env = {
   SUPABASE_URL: "https://example.supabase.co",
   SUPABASE_SECRET_KEY: "sb_secret_test",
 };
-function fixture(fn = () => 0) {
+// One aggregate POST per probe run; never HEAD counts, row reads or bodies.
+function fixture(patch) {
   const calls = [];
   return {
     calls,
     fetchImpl: async (url, options) => {
-      assert.equal(options.method, "HEAD");
+      assert.equal(options.method, "POST");
       assert.equal(options.redirect, "error");
-      assert.equal(options.headers.prefer, "count=exact");
-      assert.equal(options.body, undefined);
-      calls.push(new URL(url));
-      return new Response(null, {
-        headers: { "content-range": `*/${fn(new URL(url))}` },
-      });
+      assert.equal(new URL(url).pathname, RPC_PATH);
+      assert.equal(options.headers.apikey, env.SUPABASE_SECRET_KEY);
+      assert.equal(options.headers.authorization, undefined);
+      assert.equal(options.headers["content-type"], "application/json");
+      calls.push({ url: new URL(url), body: JSON.parse(options.body) });
+      return Response.json(summaryBody(patch));
     },
   };
 }
@@ -38,7 +46,7 @@ test("quiet telemetry remains unknown unless the read establishes an idle queue 
     const result = await run(target, f);
     assert.equal(result.status, "unknown", target);
     assert.equal(result.evidence, "monitoring-gap");
-    assert.ok(f.calls.length);
+    assert.equal(f.calls.length, 1);
   }
 });
 test("idle queues and inactive LAN sessions are known operational states", async () => {
@@ -50,68 +58,211 @@ test("idle queues and inactive LAN sessions are known operational states", async
   }
 });
 test("recent success on every email path establishes scoped dispatch evidence", async () => {
-  const f = fixture((url) =>
-    ["eq.sent", "eq.delivered"].includes(url.searchParams.get("status"))
-      ? 1
-      : 0,
-  );
+  const f = fixture((s) => {
+    s.sections.email_blast_messages.successes = 1;
+    s.sections.planning_outbox.email.successes = 1;
+  });
   const result = await run("email", f);
   assert.equal(result.status, "operational");
   assert.match(result.message, /not inbox delivery/);
 });
-test("failure and overdue work overrides recent queue successes", async () => {
-  for (const match of ["eq.failed", "in.(pending,retry)"]) {
-    const f = fixture((url) =>
-      url.searchParams.get("status") === match ? 1 : 0,
-    );
-    assert.equal((await run("linked-messaging", f)).status, "degraded");
-  }
+test("one quiet email path keeps dispatch evidence incomplete", async () => {
+  const result = await run(
+    "email",
+    fixture((s) => void (s.sections.email_blast_messages.successes = 1)),
+  );
+  assert.equal(result.status, "unknown");
+  assert.match(result.message, /Last 15 min: 1 successful, 0 failed; 0 overdue\/stalled\./);
 });
-test("null due dates use creation age and future scheduled work is not overdue", async () => {
+test("failure and overdue work overrides recent queue successes", async () => {
+  for (const patch of [
+    (s) => void (s.sections.planning_outbox.discord.failures = 1),
+    (s) => void (s.sections.planning_outbox.telegram.overdue = 1),
+    (s) => void (s.sections.planning_outbox.discord.stalled = 1),
+  ])
+    assert.equal((await run("linked-messaging", fixture(patch))).status, "degraded");
+});
+test("each provider reads its own outbox queue", async () => {
+  const result = await run(
+    "discord",
+    fixture((s) => {
+      s.sections.planning_outbox.telegram.failures = 5;
+      s.sections.planning_outbox.all.failures = 5;
+    }),
+  );
+  assert.notEqual(result.status, "degraded");
+  assert.match(result.message, /0 failed/);
+});
+test("the summary window is the same 15 minutes the counts used", async () => {
   const f = fixture();
   await run("email", f);
-  const due = f.calls
-    .find((url) => url.searchParams.has("or"))
-    .searchParams.get("or");
-  assert.equal(
-    due,
-    "(next_attempt_at.lt.2026-09-09T23:45:00.000Z,and(next_attempt_at.is.null,created_at.lt.2026-09-09T23:45:00.000Z))",
+  assert.deepEqual(f.calls[0].body, {
+    p_since: "2026-09-09T23:45:00.000Z",
+    p_now: "2026-09-10T00:00:00.000Z",
+    p_tables: [...PLATFORM_TABLES],
+  });
+});
+test("overdue and stalled work are reported together as before", async () => {
+  const result = await run(
+    "jobs",
+    fixture((s) => {
+      s.sections.planning_outbox.all.overdue = 2;
+      s.sections.workspace_asset_webhook_deliveries.stalled = 1;
+    }),
   );
+  assert.equal(result.status, "degraded");
+  assert.match(result.message, /0 successful, 0 failed; 3 overdue\/stalled\./);
 });
 test("SMS missing live readiness is a measured degradation, not an unknown queue", async () => {
   const result = await run("sms", fixture());
   assert.equal(result.status, "degraded");
   assert.match(result.message, /0 fresh permitted online/);
 });
-test("LAN missing heartbeat on an active unexpired session is degraded", async () => {
-  const f = fixture((url) =>
-    url.pathname.endsWith("sessions") && !url.searchParams.has("last_seen_at")
-      ? 1
-      : 0,
+test("SMS with a ready device and SIM reports its delivery receipts", async () => {
+  const result = await run(
+    "sms",
+    fixture((s) => {
+      s.sections.sms_devices.ready = 1;
+      s.sections.sms_device_sims.ready = 2;
+      s.sections.sms_messages.successes = 3;
+    }),
   );
+  assert.equal(result.status, "operational");
+  assert.match(result.message, /SMS delivery\. Last 15 min: 3 successful/);
+});
+test("LAN missing heartbeat on an active unexpired session is degraded", async () => {
+  const f = fixture((s) => void (s.sections.lan_sessions.active = 1));
   assert.equal((await run("lan", f)).status, "degraded");
+});
+test("LAN conflicts are degraded and a seen, projecting session is operational", async () => {
+  assert.equal(
+    (await run("lan", fixture((s) => void (s.sections.lan_operations.failed = 1))))
+      .status,
+    "degraded",
+  );
+  const healthy = await run(
+    "lan",
+    fixture((s) => {
+      s.sections.lan_sessions = { ok: true, active: 1, seen: 1 };
+      s.sections.lan_operations.projected = 2;
+    }),
+  );
+  assert.equal(healthy.status, "operational");
+  assert.match(healthy.message, /heartbeats and successfully projected/);
 });
 test("manual payment reconciliation remains operational without an external checkout provider", async () => {
   const result = await run(
     "payments",
-    fixture(() => 1),
+    fixture((s) => {
+      s.sections.rego_payments.confirmed = 1;
+      s.sections.shop_payments.confirmed = 1;
+    }),
   );
   assert.equal(result.status, "operational");
+  assert.match(result.message, /1 registrations, 1 shop payments/);
   assert.match(result.message, /No hosted external checkout provider is configured/);
 });
-test("missing credentials, denied counts and malformed counts remain unknown and sanitized", async () => {
+test("missing credentials, denied, malformed and failed sections remain unknown and sanitized", async () => {
   assert.equal((await run("email", { env: {} })).status, "unknown");
   for (const response of [
-    new Response(null, { status: 403 }),
-    new Response(null, { headers: { "content-range": "*/invalid" } }),
+    () => new Response(null, { status: 403 }),
+    () => new Response(null, { status: 404 }),
+    () => new Response("not json"),
+    () => Response.json([]),
+    () => Response.json(summaryBody((s) => void (s.version = 2))),
+    () =>
+      Response.json(
+        summaryBody((s) => void (s.sections.email_blast_messages.successes = "1")),
+      ),
+    () =>
+      Response.json(
+        summaryBody((s) => void (s.sections.email_blast_messages.failures = -1)),
+      ),
+    () =>
+      Response.json(
+        summaryBody((s) => {
+          s.sections.planning_outbox = { ok: false, error: "schema" };
+        }),
+      ),
+    () =>
+      Response.json(
+        summaryBody((s) => {
+          delete s.sections.email_blast_messages;
+        }),
+      ),
   ]) {
-    const result = await run("email", { fetchImpl: async () => response });
+    const result = await run("email", { fetchImpl: async () => response() });
     assert.equal(result.status, "unknown");
+    assert.equal(result.evidence, "monitoring-gap");
+    assert.match(result.message, /unavailable, denied, timed out or invalid/);
     assert.doesNotMatch(
       JSON.stringify(result),
       /sb_secret_test|example.supabase/,
     );
   }
+});
+test("lock waits, the database time budget and server errors are gaps, never failures", async () => {
+  for (const response of [
+    () =>
+      Response.json(
+        summaryBody((s) => {
+          s.sections.planning_outbox = { ok: false, error: "busy" };
+        }),
+      ),
+    () =>
+      Response.json(
+        summaryBody((s) => {
+          s.sections.workspace_asset_webhook_deliveries = {
+            ok: false,
+            error: "budget",
+          };
+        }),
+      ),
+    () =>
+      Response.json(
+        summaryBody((s) => {
+          s.sections.planning_outbox = { ok: false, error: "server" };
+        }),
+      ),
+    statementTimeout,
+    () => new Response("PRIVATE", { status: 503 }),
+  ]) {
+    const result = await run("jobs", { fetchImpl: async () => response() });
+    assert.equal(result.status, "unknown");
+    assert.equal(result.evidence, "monitoring-gap");
+    assert.match(result.message, /unavailable, denied, timed out or invalid/);
+    assert.doesNotMatch(JSON.stringify(result), /PRIVATE|57014/);
+  }
+});
+test("a rate-limited summary is reported as database API rate limiting", async () => {
+  const result = await run("jobs", {
+    fetchImpl: async () => new Response(null, { status: 429 }),
+  });
+  assert.equal(result.status, "unknown");
+  assert.match(result.message, /rate limited by the database API/);
+});
+test("a shared summary is used without another request and its duration counts toward latency", async () => {
+  let calls = 0;
+  const shared = async () => {
+    calls++;
+    return { ok: true, data: summaryBody(), elapsedMs: 250 };
+  };
+  const result = await run("jobs", {
+    summary: shared,
+    fetchImpl: async () => assert.fail("unexpected request"),
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.status, "operational");
+  assert.ok(result.latencyMs >= 250 && result.latencyMs < 1000, String(result.latencyMs));
+});
+test("time spent waiting on another probe's shared request is not counted twice", async () => {
+  const result = await run("federation", {
+    summary: async () => {
+      await new Promise((r) => setTimeout(r, 60));
+      return { ok: true, data: summaryBody(), elapsedMs: 5 };
+    },
+  });
+  assert.ok(result.latencyMs < 50, String(result.latencyMs));
 });
 
 test("idle queues can use read-only bot identity readiness without sending", async () => {
@@ -124,8 +275,7 @@ test("idle queues can use read-only bot identity readiness without sending", asy
     },
     fetchImpl: async (url, options) => {
       calls.push(options.method);
-      if (options.method === "HEAD")
-        return new Response(null, { headers: { "content-range": "*/0" } });
+      if (isSummaryRequest(url, options)) return Response.json(summaryBody());
       assert.equal(options.method, "GET");
       const body = String(url).includes("telegram.org")
         ? { ok: true, result: { is_bot: true, id: 123 } }
@@ -153,8 +303,7 @@ test("Discord and Telegram readiness are reported independently", async () => {
         TELEGRAM_BOT_TOKEN: "secret-telegram",
       },
       fetchImpl: async (url, options) => {
-        if (options.method === "HEAD")
-          return new Response(null, { headers: { "content-range": "*/0" } });
+        if (isSummaryRequest(url, options)) return Response.json(summaryBody());
         return body ? Response.json(body) : new Response(null, { status: 401 });
       },
     });
@@ -165,12 +314,24 @@ test("Discord and Telegram readiness are reported independently", async () => {
 test("provider readiness rate limit remains degraded even when queues are idle", async () => {
   const result = await run("linked-messaging", {
     env: { ...env, TELEGRAM_BOT_TOKEN: "secret", DISCORD_BOT_TOKEN: "secret" },
-    fetchImpl: async (_url, options) =>
-      options.method === "HEAD"
-        ? new Response(null, { headers: { "content-range": "*/0" } })
+    fetchImpl: async (url, options) =>
+      isSummaryRequest(url, options)
+        ? Response.json(summaryBody())
         : new Response(null, { status: 429 }),
   });
   assert.equal(result.status, "degraded");
+});
+test("readiness is only checked after the queue counts succeed", async () => {
+  const calls = [];
+  const result = await run("telegram", {
+    env: { ...env, TELEGRAM_BOT_TOKEN: "secret" },
+    fetchImpl: async (url, options) => {
+      calls.push(options.method);
+      return new Response(null, { status: 403 });
+    },
+  });
+  assert.equal(result.status, "unknown");
+  assert.deepEqual(calls, ["POST"]);
 });
 
 test("denied collector credentials remain unknown despite successful receipt history", async () => {
@@ -183,14 +344,12 @@ test("denied collector credentials remain unknown despite successful receipt his
       },
       fetchImpl: async (url, options) => {
         if (options.method === "GET") return new Response(null, { status });
-        return new Response(null, {
-          headers: {
-            "content-range":
-              new URL(url).searchParams.get("status") === "eq.delivered"
-                ? "*/2"
-                : "*/0",
-          },
-        });
+        return Response.json(
+          summaryBody((s) => {
+            s.sections.planning_outbox.discord.successes = 2;
+            s.sections.planning_outbox.telegram.successes = 2;
+          }),
+        );
       },
     });
     assert.equal(result.status, "unknown");

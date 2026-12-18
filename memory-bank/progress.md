@@ -4,6 +4,14 @@
 
 # Progress
 
+## 2026-12-17 - One aggregate database read per run (TASK005)
+
+- Operations and platform probes share one `status_operations_summary` request per run. Supabase requests per run fall from about 64 to 5. Published services, rules and messages are unchanged (31,500 differential comparisons, 0 differences).
+- A separate change on top shares one privileged metrics scrape between database capacity and product limits: 4 Supabase requests per run, identical results. It can be dropped without breaking the collector.
+- A further change scrapes those metrics only on the first run of each UTC hour and republishes the previous capacity and limits observations on other runs (24 scrapes a day); `STATUS_METRICS_EVERY_RUN=1` restores every-run scraping. Tested in `supabase-metrics-hourly.test.mjs`.
+- Lock waits, the in-function 5 s budget and a cancelled statement are Unknown gaps, never outages.
+- Local typecheck, 104 tests (100 with the summary change alone), data validation and build pass. The partners migration was dry-run against production with forced rollback; it is not applied, and live `pnpm monitor` parity is still a rollout gate.
+
 ## 2026-09-12 - Cloudflare-owned collector cadence
 
 - Removed the GitHub Actions schedule. The existing `partners-api` Cloudflare Worker Cron now dispatches `monitor.yml` six times per hour with a short-lived, repository-scoped organization GitHub App token. The collector still owns provider reads and immutable observation/history publication. The App installation needs `Actions: write` on `furriesph/status.furries.ph`; until that live configuration is verified, stale monitoring remains an honest visible failure state.
