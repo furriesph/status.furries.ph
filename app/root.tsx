@@ -3,6 +3,11 @@ import { ExternalLink } from "lucide-react";
 import { statusDownloadUrl } from "./lib/status";
 import { themeHeadScript } from "./lib/theme";
 import { ThemeSwitcher } from "./components/theme-switcher";
+import { PrefetchManager } from "./components/prefetch-manager";
+
+// Status has a single route today; the manager keeps any future same-origin
+// links prefetched and learned the same way as the other Furries PH apps.
+const prefetchPatterns = ["/"];
 import "./styles.css";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -50,7 +55,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 export default function App() {
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <PrefetchManager patterns={prefetchPatterns} />
+    </>
+  );
 }
 export function HydrateFallback() {
   return (
