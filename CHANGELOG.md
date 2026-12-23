@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Start collection without the platform API when the last result is 14 minutes old or older, so the page also reports an outage of the API itself.
+- Start collection again: the collector workflow no longer runs a step that needs installed packages.
+- Read the status snapshot from a second public copy when GitHub limits or refuses the first request.
+- Fix the RSS feed: the link and `/feed.xml` now lead to the feed that the collector publishes.
+- Fix the Supabase provider check, which asked for components the provider no longer lists. A missing component is now named instead of hiding the others.
+- Report Email from the outcomes of the platform's own mail sender instead of a retired gateway. Requires the partners database migration `20261224160000_audit_status_email_delivery.sql` first.
+- Show only the figures that a visitor needs.
+- Remove provider incidents from the snapshot 90 days after they are resolved and write the snapshot without indentation.
 - Read queue counts and platform table checks with one aggregate database request per run (`status_operations_summary`) instead of about 60 count and read requests. Published services, rules and messages are unchanged. A lock wait or the database time budget on the monitoring query now shows as Unknown, never as an outage. Requires the partners database migration `20261217040000_status_operations_summary.sql` first.
 - Share one privileged Supabase metrics scrape between database capacity and product limits, halving metrics scrapes to one per run with identical results.
 - Scrape Supabase privileged metrics only on the first collector run of each UTC hour (144 to 24 scrapes a day) and republish the previous capacity and limits observations with their original check time on other runs. A missing, failed or older than 75 minutes observation forces a scrape; set `STATUS_METRICS_EVERY_RUN=1` to scrape every run. The page keeps these two components current for 75 minutes and every other component for 30. The 80% and 95% thresholds are unchanged.

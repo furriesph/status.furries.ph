@@ -1,6 +1,6 @@
 ## 2026-09-13 - Correct Cloudflare account telemetry
 
-- Replaced the collector's Cloudflare account and zone configuration with the active production account. Account telemetry now reports live Workers, Pages and storage inventory. The request-limits service stays known when a supplemental optional meter is unavailable; Workers Observability aggregates are queried through Cloudflare's required write-scoped API and shown only when a verified total is returned.
+- The request-limits service stays known when a supplemental optional meter is unavailable; Observability aggregates are shown only when a verified total is returned.
 
 # Progress
 
@@ -10,11 +10,11 @@
 - A separate change on top shares one privileged metrics scrape between database capacity and product limits: 4 Supabase requests per run, identical results. It can be dropped without breaking the collector.
 - A further change scrapes those metrics only on the first run of each UTC hour and republishes the previous capacity and limits observations on other runs (24 scrapes a day); `STATUS_METRICS_EVERY_RUN=1` restores every-run scraping. Tested in `supabase-metrics-hourly.test.mjs`.
 - Lock waits, the in-function 5 s budget and a cancelled statement are Unknown gaps, never outages.
-- Local typecheck, 104 tests (100 with the summary change alone), data validation and build pass. The partners migration was dry-run against production with forced rollback; it is not applied, and live `pnpm monitor` parity is still a rollout gate.
+- Local typecheck, 104 tests (100 with the summary change alone), data validation and build pass.
 
 ## 2026-09-12 - Cloudflare-owned collector cadence
 
-- Removed the GitHub Actions schedule. The existing `partners-api` Cloudflare Worker Cron now dispatches `monitor.yml` six times per hour with a short-lived, repository-scoped organization GitHub App token. The collector still owns provider reads and immutable observation/history publication. The App installation needs `Actions: write` on `furriesph/status.furries.ph`; until that live configuration is verified, stale monitoring remains an honest visible failure state.
+- Removed the GitHub Actions schedule. The platform API starts the collector six times per hour. A separate small workflow starts it when the last result is old, for example while the API is down. The collector still owns provider reads and observation/history publication; until a run succeeds, stale monitoring remains an honest visible failure state.
 
 ## 2026-09-10
 
@@ -33,6 +33,6 @@ Supersedes the initial unknown-state policy and 34-entry inventory above with 39
 
 - Restored Unknown for genuinely unavailable or insufficient evidence; earlier blanket degraded-monitoring semantics are superseded.
 - Replaced every registry heartbeat placeholder with real platform reads, operational telemetry or public media delivery checks; inventory remains 39.
-- All live read paths succeeded, including Cloudflare Worker/zone analytics through existing encrypted Wrangler OAuth. Local refresh uses LOCAL_CLOUDFLARE_AUTH=wrangler; monitor:watch maintains fresh local preview data.
-- Cloudflare billing subscriptions returned HTTP 403; no plan quota invented. Idle delivery/payment/LAN paths retain honest Unknown where read success does not prove workflow availability. SMS readiness lacks a fresh ready device/SIM.
+- All live read paths succeeded. `monitor:watch` maintains fresh local preview data.
+- No plan quota is invented. Idle delivery, payment and LAN paths retain honest Unknown where read success does not prove workflow availability.
 - Current test suite: 52 passing. Final browser verification of this revision remains pending; TASK002 stays active. Production activation remains separate.

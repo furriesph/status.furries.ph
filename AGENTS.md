@@ -15,6 +15,7 @@ Read the Memory Bank in order: `memory-bank/projectbrief.md`, `productContext.md
 - A missing check, a failed collector, or data older than 15 minutes must never become a healthy result. Keep historical observations measured; never invent uptime or backfill successes.
 - Retain 30 days of observations. Any history percentage is the proportion of recorded samples, not continuous uptime or an SLA.
 - Incident records are operator statements with affected service IDs and timestamped updates. Preserve resolved incident history and distinguish scheduled maintenance from current impact.
+- This repository is public. Keep credential rights, account figures, private repository contents, owner requests and unreleased plans out of its files, notes and commit messages.
 - No browser credentials, provider keys, client authentication, private identifiers or sensitive incident details. Authorized server-only Supabase and Cloudflare probes use collector secrets; never expose credentials, query rows, raw provider payloads, or provider identifiers. Reviewed aggregate request counts and headroom summaries may be public.
 
 ## Working agreement

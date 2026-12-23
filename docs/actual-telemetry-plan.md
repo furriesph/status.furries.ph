@@ -1,6 +1,6 @@
 # Actual telemetry correction
 
-The user clarified on 2026-09-10 that Unknown is valid when health cannot be established. Replacing missing evidence with Degraded did not satisfy the request. This report precedes the corrective implementation.
+Since 2026-09-10, Unknown is valid when health cannot be established. Degraded does not stand in for missing evidence. This plan was written before the correction.
 
 Priority fixes:
 
@@ -11,4 +11,4 @@ Priority fixes:
 5. Preserve successful direct observations when a broad provider incident does not establish project impact. Surface provider risk separately.
 6. Verify each inventory entry against live evidence and retain specific Unknown reasons for any genuine external barrier. Do not mark the request complete with unresolved placeholders.
 
-Validation includes adapter tests, live reads, full snapshot validation, production build and desktop/mobile browser evidence. Prior no-unknown policy is superseded by this user correction.
+Validation includes adapter tests, live reads, full snapshot validation, production build and desktop/mobile browser evidence. This replaces the earlier no-Unknown policy.

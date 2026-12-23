@@ -88,6 +88,10 @@ function isGeneratedProviderIncident(incident) {
   return /^provider-(supabase|cloudflare)-[a-z0-9]/.test(incident?.id ?? "");
 }
 
+// Resolved provider records leave the public snapshot after this long, so the
+// file stays well below the 1 MB that GitHub's contents API can return.
+export const PROVIDER_HISTORY_MS = 90 * 86_400_000;
+
 /**
  * Preserve provider-reported incident history. A missing record resolves only
  * after a successful feed read for its provider service, never after a timeout.
@@ -101,6 +105,7 @@ export function reconcileProviderIncidents(previous, syncs, nowIso) {
       .map((incident) => [incident.id, incident]),
   );
   const output = [];
+  const oldest = Date.parse(nowIso) - PROVIDER_HISTORY_MS;
   for (const incident of previous.filter(isGeneratedProviderIncident)) {
     const replacement = current.get(incident.id);
     if (replacement) {
@@ -127,7 +132,11 @@ export function reconcileProviderIncidents(previous, syncs, nowIso) {
     } else output.push(incident);
   }
   output.push(...current.values());
-  return output.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+  return output.filter(
+    (incident) =>
+      incident.status !== "resolved" ||
+      !(Date.parse(incident.resolvedAt ?? incident.updates.at(-1)?.at) < oldest),
+  ).sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 }
 
 export async function probeProvider(
@@ -190,19 +199,20 @@ export async function probeProvider(
       return providerIncidentSync
         ? { ...observation, providerIncidentSync }
         : observation;
-    const selected = service.check.components.map((name) =>
-      data.components.find((component) => component.name === name),
-    );
-    if (
-      selected.some(
-        (component) => !component || !Object.hasOwn(map, component.status),
-      )
-    )
+    const selected = [];
+    const missing = [];
+    for (const name of service.check.components) {
+      const component = data.components.find((item) => item?.name === name);
+      if (component && Object.hasOwn(map, component.status))
+        selected.push(component);
+      else missing.push(name);
+    }
+    if (!selected.length)
       return {
         ...observation,
         ...(providerIncidentSync ? { providerIncidentSync } : {}),
         message:
-          "Provider monitoring is missing an expected component or reports an unsupported state.",
+          "Provider monitoring lists none of the expected components in a supported state.",
       };
     const status = selected.reduce(
       (worst, component) =>
@@ -211,6 +221,9 @@ export async function probeProvider(
           : worst,
       "operational",
     );
+    const gaps = missing.length
+      ? ` No usable provider status for ${missing.join(", ")}.`
+      : "";
     const affected = selected
       .filter((component) => component.status !== "operational")
       .map((component) => component.name);
@@ -220,8 +233,8 @@ export async function probeProvider(
       evidence: "dependency",
       ...(providerIncidentSync ? { providerIncidentSync } : {}),
       message: affected.length
-        ? `Provider reports ${status} for ${affected.join(", ")}. This is provider-wide evidence, not confirmation of project impact.`
-        : "Selected provider components report operational. Project-specific checks are evaluated separately.",
+        ? `Provider reports ${status} for ${affected.join(", ")}. This is provider-wide evidence, not confirmation of project impact.${gaps}`
+        : `Provider components ${selected.map((component) => component.name).join(", ")} report operational. Project-specific checks are evaluated separately.${gaps}`,
     };
   } catch {
     return {

@@ -13,6 +13,11 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Holds the provider keys.
+    # The collector runs six times an hour, so it records no deployment.
+    environment:
+      name: status-monitor
+      deployment: false
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,15 +45,12 @@ jobs:
             echo "Unable to read published history; refusing to reset it."
             exit 1
           fi
-      - run: node --test tests/*.test.mjs
+      # No packages are installed here. ci.yml runs the tests on every push.
       - name: Collect project and provider health
         run: node scripts/collect-status.mjs
         env:
           SUPABASE_URL: ${{ secrets.STATUS_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.STATUS_SUPABASE_SECRET_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STATUS_SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_MANAGEMENT_TOKEN: ${{ secrets.STATUS_SUPABASE_MANAGEMENT_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ vars.STATUS_SUPABASE_PROJECT_REF }}
           SANITY_PROJECT_ID: ${{ vars.STATUS_SANITY_PROJECT_ID }}
           SANITY_DATASET: ${{ vars.STATUS_SANITY_DATASET }}
           SANITY_API_VERSION: ${{ vars.STATUS_SANITY_API_VERSION }}
@@ -64,7 +66,6 @@ jobs:
           CLOUDFLARE_MONTHLY_BUILD_MINUTES_LIMIT: ${{ vars.STATUS_CLOUDFLARE_MONTHLY_BUILD_MINUTES_LIMIT }}
           STATUS_SLOW_RESPONSE_MS: ${{ vars.STATUS_SLOW_RESPONSE_MS || '3000' }}
           STATUS_METRICS_EVERY_RUN: ${{ vars.STATUS_METRICS_EVERY_RUN || '0' }}
-          GAS_EMAIL_WEBHOOK_URL: ${{ secrets.STATUS_GAS_EMAIL_WEBHOOK_URL }}
           DISCORD_BOT_TOKEN: ${{ secrets.STATUS_DISCORD_BOT_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.STATUS_TELEGRAM_BOT_TOKEN }}
       - run: node scripts/validate-status.mjs
@@ -79,6 +80,7 @@ jobs:
           git -C "$data_dir" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git -C "$data_dir" add status.json feed.xml
           if ! git -C "$data_dir" diff --cached --quiet; then
-            git -C "$data_dir" commit -m 'Record platform availability observations' -m 'Update measured service results, retained daily history and published incident updates.'
+            # The prefix keeps Cloudflare Pages from building a preview of this data branch.
+            git -C "$data_dir" commit -m '[CF-Pages-Skip] Record platform availability observations' -m 'Update measured service results, retained daily history and published incident updates.'
             git -C "$data_dir" push origin HEAD:status-data
           fi

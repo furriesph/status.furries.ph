@@ -1,6 +1,6 @@
 # Provider monitoring verification
 
-> Historical verification of the interim no-Unknown policy. Superseded by the user's correction and `actual-telemetry-verification.md`; do not use this report as current configuration or completion evidence.
+> Historical verification of the interim no-Unknown policy. Superseded by `actual-telemetry-verification.md`; do not use this report as current configuration or completion evidence.
 
 Verified locally on 2026-09-10 (Asia/Singapore). This records evidence for TASK002; it does not establish a deployed collector or production status site.
 

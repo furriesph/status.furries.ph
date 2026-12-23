@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   probeProvider,
   providerIncidents,
@@ -30,6 +31,34 @@ test("provider components determine status without using unrelated global incide
     assert.equal(result.status, expected);
     assert.equal(result.evidence, "dependency");
   }
+});
+test("a component the provider no longer lists is named and does not hide the others", async () => {
+  const listed = (status) =>
+    probeProvider(service, {
+      fetchImpl: async () =>
+        Response.json({ components: [{ name: "Database", status }, { name: "Billing", status: "operational" }] }),
+    });
+  const healthy = await listed("operational");
+  assert.equal(healthy.status, "operational");
+  assert.equal(healthy.evidence, "dependency");
+  assert.match(healthy.message, /Provider components Database report operational.*No usable provider status for API Gateway\./);
+  const failing = await listed("major_outage");
+  assert.equal(failing.status, "outage");
+  assert.match(failing.message, /outage for Database.*No usable provider status for API Gateway\./);
+});
+test("the Supabase inventory entry asks for components the provider lists", async () => {
+  const services = JSON.parse(
+    await readFile(new URL("../config/services.json", import.meta.url), "utf8"),
+  );
+  const entry = services.find(({ id }) => id === "supabase-provider");
+  // Component names on status.supabase.com, December 2026.
+  const names = ["Auth", "Billing & Payments", "Dashboard", "Logging & Observability", "Realtime"];
+  const result = await probeProvider(entry, {
+    fetchImpl: async () =>
+      Response.json({ components: names.map((name) => ({ name, status: "operational" })) }),
+  });
+  assert.equal(result.status, "operational");
+  assert.doesNotMatch(result.message, /No usable provider status/);
 });
 test("missing, invalid, rate-limited and failed provider feeds degrade monitoring", async () => {
   for (const response of [
@@ -110,6 +139,33 @@ test("provider incident history resolves only after a successful absence", () =>
     incidents: previous,
   }], resolvedAt);
   assert.equal(retained[0].status, "identified");
+});
+test("resolved provider incidents leave the snapshot after 90 days, active ones stay", () => {
+  const nowIso = "2026-12-22T00:00:00.000Z";
+  const incident = (id, status, startedAt, resolvedAt) => ({
+    id: `provider-supabase-${id}`,
+    title: "Supabase provider incident: API",
+    status,
+    impact: "degraded",
+    serviceIds: ["provider"],
+    startedAt,
+    ...(resolvedAt ? { resolvedAt } : {}),
+    updates: [{ at: resolvedAt ?? startedAt, message: "Provider reported impact." }],
+  });
+  const kept = reconcileProviderIncidents(
+    [
+      incident("active", "identified", "2026-01-01T00:00:00.000Z"),
+      incident("recent", "resolved", "2026-01-01T00:00:00.000Z", "2026-09-24T00:00:00.000Z"),
+      incident("old", "resolved", "2026-09-01T00:00:00.000Z", "2026-09-22T00:00:00.000Z"),
+      incident("undated", "resolved", "2026-09-01T00:00:00.000Z"),
+    ],
+    [],
+    nowIso,
+  );
+  assert.deepEqual(kept.map(({ id }) => id).sort(), [
+    "provider-supabase-active",
+    "provider-supabase-recent",
+  ]);
 });
 test("heartbeat rejects absent, expired, duplicate, unsupported and sensitive signals", () => {
   const now = () => new Date("2026-09-10T01:00:00Z");

@@ -194,6 +194,8 @@ test("Daily usage remains known when the optional zone sample is not configured"
   assert.equal(result.status, "operational");
   assert.equal(result.evidence, "direct");
   assert.match(result.message, /Zone response-code monitoring is not configured/);
+  // The status page and the usage warning email of the platform read this sentence. Change all of them together.
+  assert.match(result.message, /Cloudflare dashboard Worker requests today: \d+ \/ 10000 \(/);
 });
 test("Observability event usage uses a bounded account telemetry query", async () => {
   const result = await probeCloudflare(

@@ -1,1 +1,3 @@
+/status.json https://raw.githubusercontent.com/furriesph/status.furries.ph/status-data/status.json 302
+/feed.xml https://raw.githubusercontent.com/furriesph/status.furries.ph/status-data/feed.xml 302
 /* /index.html 200

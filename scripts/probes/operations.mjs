@@ -109,62 +109,27 @@ export async function probeOperations(
   async function readiness(provider) {
     const token =
       env[provider === "telegram" ? "TELEGRAM_BOT_TOKEN" : "DISCORD_BOT_TOKEN"];
-    if (provider !== "email" && !token)
+    if (!token)
       return {
         status: "unknown",
         message: `${provider} readiness credentials are absent.`,
       };
-    let url;
-    const headers =
-      provider === "discord" ? { authorization: `Bot ${token}` } : {};
     try {
-      url = new URL(
+      const response = await fetchImpl(
         provider === "telegram"
           ? `https://api.telegram.org/bot${encodeURIComponent(token)}/getMe`
-          : provider === "discord"
-            ? "https://discord.com/api/v10/users/@me"
-            : env.GAS_EMAIL_WEBHOOK_URL,
-      );
-      if (
-        provider === "email" &&
-        (url.protocol !== "https:" ||
-          url.hostname !== "script.google.com" ||
-          !/^\/macros\/s\/[^/]+\/exec$/.test(url.pathname) ||
-          url.search ||
-          url.hash ||
-          url.username ||
-          url.password)
-      )
-        throw new Error();
-    } catch {
-      return {
-        status: "unknown",
-        message: "Email gateway readiness URL is absent or invalid.",
-      };
-    }
-    try {
-      let response;
-      for (let hop = 0; hop < 3; hop++) {
-        response = await fetchImpl(url, {
+          : "https://discord.com/api/v10/users/@me",
+        {
           method: "GET",
-          headers,
+          headers:
+            provider === "discord" ? { authorization: `Bot ${token}` } : {},
           redirect: "manual",
           signal: controller.signal,
-        });
-        if (response.status < 300 || response.status >= 400) break;
+        },
+      );
+      if (response.status >= 300 && response.status < 400) {
         await response.body?.cancel();
-        if (provider !== "email" || !response.headers.get("location"))
-          throw new Error();
-        url = new URL(response.headers.get("location"), url);
-        if (
-          url.protocol !== "https:" ||
-          !["script.google.com", "script.googleusercontent.com"].includes(
-            url.hostname,
-          ) ||
-          url.username ||
-          url.password
-        )
-          throw new Error();
+        throw new Error();
       }
       if (response.status === 429) {
         await response.body?.cancel();
@@ -205,18 +170,13 @@ export async function probeOperations(
       }
       const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
       const valid =
-        provider === "email"
-          ? data.ok === true && data.service === "furries-ph-email-webhook"
-          : provider === "telegram"
-            ? data.ok === true && data.result?.is_bot === true
-            : typeof data.id === "string" && data.bot === true;
+        provider === "telegram"
+          ? data.ok === true && data.result?.is_bot === true
+          : typeof data.id === "string" && data.bot === true;
       if (!valid) throw new Error();
       return {
         status: "operational",
-        message:
-          provider === "email"
-            ? "Email gateway GET readiness passed; send authorization, quotas and inbox delivery are not tested."
-            : `${provider} bot authentication passed; destination permissions and message delivery are not tested.`,
+        message: `${provider} bot authentication passed; destination permissions and message delivery are not tested.`,
       };
     } catch {
       return {
@@ -252,13 +212,21 @@ export async function probeOperations(
   try {
     if (target === "email") {
       const s = await sections();
+      // What the platform's own mail sender recorded: sign-in and account mail,
+      // payment plan notices, campaigns and reminders.
       const samples = [
+        summaryQueue(s.auth_email_outbox),
+        summaryQueue(s.bnpl_email_outbox),
         summaryQueue(s.email_blast_messages),
         summaryQueue(s.planning_outbox, "email"),
       ];
-      return withReadiness("Email dispatch", samples, [
-        await readiness("email"),
-      ]);
+      return summarize(
+        "Email dispatch",
+        samples,
+        "Counts sign-in, payment plan, campaign and reminder mail that the mail provider accepted or refused. Other confirmations use the same sender without a counted record. Recorded sends are not inbox delivery proof.",
+        samples.some((sample) => sample.successes > 0),
+        true,
+      );
     }
     if (["linked-messaging", "discord", "telegram"].includes(target)) {
       const providers =
@@ -318,14 +286,15 @@ export async function probeOperations(
     }
     if (target === "payments") {
       const s = await sections();
-      const [registration] = summaryCounts(s.rego_payments, ["confirmed"]);
-      const [shop] = summaryCounts(s.shop_payments, ["confirmed"]);
+      // Checked for readability only: how many payments arrive is not published.
+      summaryCounts(s.rego_payments, ["confirmed"]);
+      summaryCounts(s.shop_payments, ["confirmed"]);
       // The platform has manual confirmation and reconciliation, not a configured
       // hosted payment-provider integration. Empty recent confirmations do not
       // make that internal workflow unavailable.
       return result(
         "operational",
-        `Manual payment confirmation and reconciliation records are readable: ${registration} registrations, ${shop} shop payments confirmed in the last 15 minutes. No hosted external checkout provider is configured; that separate prelaunch capability is not inferred.`,
+        `Manual payment confirmation and reconciliation records for registrations and shop orders are readable. No hosted external checkout provider is configured; that separate prelaunch capability is not inferred.`,
       );
     }
     const s = await sections();

@@ -116,7 +116,6 @@ function capacity(text) {
     disk: disk.ratio,
     connection,
     diskUsage: disk,
-    authUsers: metricTotal("auth_users_user_count"),
     realtimeSubscriptions: metricTotal("realtime_postgres_changes_total_subscriptions"),
     poolerClientLimit: metricTotal("pgbouncer_config_max_client_connections"),
     poolerActiveClients: metricTotal("pgbouncer_pools_client_active_connections"),
@@ -145,27 +144,6 @@ function managementUsage(value) {
     }
   }
   return { ...totals, samples: value.length };
-}
-
-const AUTH_RATE_LIMITS = [
-  ["rate_limit_anonymous_users", "anonymous users"],
-  ["rate_limit_email_sent", "email sends"],
-  ["rate_limit_sms_sent", "SMS sends"],
-  ["rate_limit_token_refresh", "token refreshes"],
-  ["rate_limit_verify", "verification attempts"],
-  ["rate_limit_otp", "OTP requests"],
-  ["rate_limit_web3", "Web3 requests"],
-];
-
-function authRateLimits(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const limits = [];
-  for (const [key, label] of AUTH_RATE_LIMITS) {
-    const amount = value[key];
-    if (!Number.isSafeInteger(amount) || amount < 0) return null;
-    limits.push({ label, amount });
-  }
-  return limits;
 }
 
 // Shared metrics scrape. One privileged metrics scrape per collector run feeds
@@ -343,17 +321,16 @@ export async function probeSupabase(
           if (value < 1024 ** 3) return `${(value / 1024 ** 2).toFixed(1)} MiB`;
           return `${(value / 1024 ** 3).toFixed(2)} GiB`;
         };
+        // This text is public: no sign-in limits and no account totals.
         let managementSummary =
-          "Management API request usage and Auth rate-limit configuration are unavailable; a separate management analytics credential is required.";
+          "Management API request usage is not collected.";
         try {
-          const [usageResponse, authConfig] = await Promise.all([
-            management("/analytics/endpoints/usage.api-counts"),
-            management("/config/auth"),
-          ]);
+          const usageResponse = await management(
+            "/analytics/endpoints/usage.api-counts",
+          );
           const usageTotals = managementUsage(usageResponse?.result);
-          const rateLimits = authRateLimits(authConfig);
-          if (!usageTotals || !rateLimits) throw new Error("management response");
-          managementSummary = `Supabase Management API requests across the latest ${usageTotals.samples} one-minute samples: Auth ${usageTotals.auth}; Realtime ${usageTotals.realtime}; REST ${usageTotals.rest}; Storage ${usageTotals.storage}. Current Auth rate limits per configured rolling hour: ${rateLimits.map(({ label, amount }) => `${label} ${amount}`).join("; ")}.`;
+          if (!usageTotals) throw new Error("management response");
+          managementSummary = `Supabase Management API requests across the latest ${usageTotals.samples} one-minute samples: Auth ${usageTotals.auth}; Realtime ${usageTotals.realtime}; REST ${usageTotals.rest}; Storage ${usageTotals.storage}.`;
         } catch {
           // The direct product metrics stay useful when optional management
           // analytics are denied or unavailable; no usage is fabricated.
@@ -362,7 +339,7 @@ export async function probeSupabase(
           usage.connections >= 0.8 || usage.disk >= 0.8
             ? "degraded"
             : "operational",
-          `Live Supabase product limits: database disk ${formatBytes(usage.diskUsage.used)} / ${formatBytes(usage.diskUsage.limit)} (${Math.round(usage.disk * 100)}%); busiest database connection pool ${Math.round(usage.connection.used)} / ${Math.round(usage.connection.limit)} (${Math.round(usage.connections * 100)}%); ${Math.round(usage.authUsers)} Auth users; ${Math.round(usage.realtimeSubscriptions)} active Realtime subscriptions; ${Math.round(usage.poolerActiveClients)} / ${Math.round(usage.poolerClientLimit)} pooler client connections. ${managementSummary} Organization plan allowances, MAU, egress and Storage billing usage are not inferred.`,
+          `Live Supabase product limits: database disk ${formatBytes(usage.diskUsage.used)} / ${formatBytes(usage.diskUsage.limit)} (${Math.round(usage.disk * 100)}%); busiest database connection pool ${Math.round(usage.connection.used)} / ${Math.round(usage.connection.limit)} (${Math.round(usage.connections * 100)}%); ${Math.round(usage.realtimeSubscriptions)} active Realtime subscriptions; ${Math.round(usage.poolerActiveClients)} / ${Math.round(usage.poolerClientLimit)} pooler client connections. ${managementSummary} Organization plan allowances, MAU, egress and Storage billing usage are not inferred.`,
         );
       }
       const resource =

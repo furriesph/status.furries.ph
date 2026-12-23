@@ -1,5 +1,6 @@
 // Test helper (not a test file): builds status_operations_summary responses
-// in the contract of partners.furries.ph migration 20261217040000.
+// in the contract of partners.furries.ph migrations 20261217040000 and
+// 20261224160000.
 import { PLATFORM_TABLES } from "../scripts/probes/platform-targets.mjs";
 
 export const RPC_PATH = "/rest/v1/rpc/status_operations_summary";
@@ -17,6 +18,8 @@ export function summaryBody(patch = () => {}) {
         discord: queue(),
         telegram: queue(),
       },
+      auth_email_outbox: { ok: true, ...queue() },
+      bnpl_email_outbox: { ok: true, ...queue() },
       email_blast_messages: { ok: true, ...queue() },
       sms_messages: { ok: true, ...queue() },
       workspace_asset_webhook_deliveries: { ok: true, ...queue() },

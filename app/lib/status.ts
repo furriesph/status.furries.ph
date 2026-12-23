@@ -49,7 +49,13 @@ export const statusDownloadUrl = publicUrl(
     : import.meta.env.VITE_STATUS_URL,
   "/status.json",
 );
-export const feedUrl = publicUrl(import.meta.env.VITE_FEED_URL, "/feed.xml");
+// The collector publishes the feed to the data branch, not to this site.
+export const feedUrl = publicUrl(
+  import.meta.env.VITE_FEED_URL,
+  import.meta.env.PROD
+    ? "https://raw.githubusercontent.com/furriesph/status.furries.ph/status-data/feed.xml"
+    : "/feed.xml",
+);
 export const emptySnapshot: Snapshot = {
   schemaVersion: 2,
   generatedAt: null,

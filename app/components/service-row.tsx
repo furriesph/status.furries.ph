@@ -300,10 +300,8 @@ function productMetrics(service: Service, message: string): Metric[] {
     const disk = /database disk [^()]+\((\d+)%\)/i.exec(message);
     const connections = /connection pool (\d+)\s*\/\s*(\d+)\s*\((\d+)%\)/i.exec(message);
     const pooler = /(\d+)\s*\/\s*(\d+) pooler client connections/i.exec(message);
-    const authUsers = /(\d+) Auth users/i.exec(message);
     const realtime = /(\d+) active Realtime subscriptions/i.exec(message);
     const requests = /latest (\d+) one-minute samples:\s*Auth (\d+);\s*Realtime (\d+);\s*REST (\d+);\s*Storage (\d+)/i.exec(message);
-    const authLimits = /Current Auth rate limits per configured rolling hour:\s*anonymous users (\d+);\s*email sends (\d+);\s*SMS sends (\d+);\s*token refreshes (\d+);\s*verification attempts (\d+);\s*OTP requests (\d+);\s*Web3 requests (\d+)/i.exec(message);
     return [
       disk && {
         label: "Database disk",
@@ -326,13 +324,6 @@ function productMetrics(service: Service, message: string): Metric[] {
         note: "Live client connections through the database pooler.",
         tone: capacityTone((Number(pooler[1]) / Number(pooler[2])) * 100),
       },
-      authUsers && {
-        label: "Auth users",
-        value: authUsers[1],
-        percent: null,
-        note: "Current user count; plan MAU allowance is unavailable to the collector.",
-        tone: "neutral" as const,
-      },
       realtime && {
         label: "Realtime subscriptions",
         value: realtime[1],
@@ -347,25 +338,6 @@ function productMetrics(service: Service, message: string): Metric[] {
         note: `Auth ${Number(requests[2]).toLocaleString()} · Realtime ${Number(requests[3]).toLocaleString()} · REST ${Number(requests[4]).toLocaleString()} · Storage ${Number(requests[5]).toLocaleString()} requests. These are observed activity totals, not plan allowances.`,
         tone: "neutral" as const,
       },
-      ...(
-        authLimits
-          ? [
-              ["Anonymous users", authLimits[1]],
-              ["Email sends", authLimits[2]],
-              ["SMS sends", authLimits[3]],
-              ["Token refreshes", authLimits[4]],
-              ["Verification attempts", authLimits[5]],
-              ["OTP requests", authLimits[6]],
-              ["Web3 requests", authLimits[7]],
-            ].map(([label, limit]) => ({
-              label: `Auth rate limit · ${label}`,
-              value: `${Number(limit).toLocaleString()} / hour`,
-              percent: null,
-              note: "Current configured Supabase Auth rolling-hour limit. Usage inside this window is not exposed by the provider API.",
-              tone: "neutral" as const,
-            }))
-          : []
-      ),
     ].filter(Boolean) as Metric[];
   }
   if (service.id === "request-limits") {
@@ -537,7 +509,7 @@ function checkScope(service: Service): string {
       return service.check.target === "database"
         ? "Tests database connectivity through a dedicated read-only query. Query errors, timeouts, and rate limits affect this result."
         : service.check.target === "limits"
-          ? "Publishes live database disk, database and pooler connection ceilings, Auth-user count and Realtime subscription count. Plan-based billing allowances require separate management access."
+          ? "Publishes live database disk, database and pooler connection ceilings and Realtime subscription count. Plan-based billing allowances require separate management access."
         : service.check.target === "auth"
           ? "Tests Supabase authentication service readiness; this does not sign in as a user."
           : "Checks database capacity against configured thresholds. Missing capacity evidence is a monitoring failure.";

@@ -1,8 +1,8 @@
 # Database, provider and capacity monitoring
 
-> Historical initial plan. The user's later correction permits genuine Unknown and requires real telemetry. See `actual-telemetry-plan.md` for current requirements.
+> Historical initial plan. A later correction permits genuine Unknown and requires real telemetry. See `actual-telemetry-plan.md` for current requirements.
 
-User request: detect Supabase database problems, Cloudflare incidents, API/request limits and other uptime issues, and eliminate unknown statuses.
+Goal: detect Supabase database problems, Cloudflare incidents, API/request limits and other uptime issues, and eliminate unknown statuses.
 
 Implementation requirements:
 
