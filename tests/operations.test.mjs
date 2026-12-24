@@ -385,7 +385,9 @@ test("denied collector credentials remain unknown despite successful receipt his
     });
     assert.equal(result.status, "unknown");
     assert.equal(result.evidence, "monitoring-gap");
-    assert.match(result.message, /production credential parity is unverified/);
+    assert.match(result.message, /discord readiness could not be verified\. telegram readiness could not be verified\./);
+    // The public page never says why the collector could not look.
+    assert.doesNotMatch(result.message, /denied|credential|HTTP \d/);
     assert.match(result.message, /4 successful/);
   }
 });

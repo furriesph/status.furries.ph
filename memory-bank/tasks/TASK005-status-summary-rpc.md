@@ -1,11 +1,11 @@
 # TASK005 - One aggregate database read per collector run
 
-**Status:** In review (local worktree, not committed; database migration not applied)
+**Status:** In review
 **Created:** 2026-12-17
 
 ## Request
 
-Cut the collector's Supabase requests per run from about 64 to 4 without changing any published service, rule or message. Part of the platform cost-reduction work (workstream 5).
+Cut the collector's Supabase requests per run from about 64 to 4 without changing any published service, rule or message.
 
 ## Acceptance criteria
 
@@ -43,4 +43,4 @@ Cut the collector's Supabase requests per run from about 64 to 4 without changin
 2. Run `pnpm monitor` locally and compare status, evidence and message per service with the last published `status.json` during a quiet window.
 3. Only then merge this collector change; the push to main triggers a collection immediately.
 4. After a few runs, check that the collector sends 4 database requests per run.
-5. Owner acceptance: a summary call cancelled by the 8 s statement timeout (PostgREST code 57014) is an Unknown gap, where a per-table read that timed out used to publish an outage for that service. Any other 5xx on the shared call, including a PGRST003 pool timeout (504), still publishes the server-error outage for all 12 platform services at once.
+5. Accepted behavior: a summary call cancelled by the 8 s statement timeout (PostgREST code 57014) is an Unknown gap, where a per-table read that timed out used to publish an outage for that service. Any other 5xx on the shared call, including a PGRST003 pool timeout (504), still publishes the server-error outage for all 12 platform services at once.

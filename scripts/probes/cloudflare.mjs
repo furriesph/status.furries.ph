@@ -6,6 +6,29 @@ const API = "https://api.cloudflare.com/client/v4";
 const DAY = 86_400_000;
 const number = (value) =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
+// The result is public: the use of a daily allowance is a level in words, never
+// a count. app/lib/usage-level.ts and the platform API read these words.
+const usageLevel = (used, limit) =>
+  used >= limit
+    ? "limit reached"
+    : used * 100 >= limit * 85
+      ? "very high"
+      : used * 100 >= limit * 60
+        ? "high"
+        : "normal";
+// A share of the traffic, never its amount: amounts add up to the daily use.
+const share = (part, total) => {
+  if (!part) return "0 percent";
+  if (part >= total) return "100 percent";
+  const percent = Math.min(99, Math.round((part / total) * 100));
+  return percent ? `${percent} percent` : "less than 1 percent";
+};
+const usageWarning = (name, level) =>
+  level === "limit reached"
+    ? `${name} usage has reached the account quota.`
+    : level === "very high"
+      ? `${name} usage is approaching the account quota.`
+      : null;
 
 export async function probeCloudflare(
   service,
@@ -192,7 +215,7 @@ export async function probeCloudflare(
       `query Monitor($account: string, $start: string, $end: string${scoped ? ", $script: string" : ""}) {
       viewer { accounts(filter: {accountTag: $account}) {
         workersInvocationsAdaptive(limit: 100, filter: {datetime_geq: $start, datetime_lt: $end${scoped ? ", scriptName: $script" : ""}}) {
-          dimensions { status } sum { requests errors subrequests cpuTimeUs }
+          dimensions { status } sum { requests errors subrequests }
         }
       }}
     }`,
@@ -209,8 +232,7 @@ export async function probeCloudflare(
       throw new Error("analytics");
     let requests = 0,
       errors = 0,
-      resources = 0,
-      cpuTimeUs = 0;
+      resources = 0;
     for (const row of rows) {
       if (
         !number(row.sum?.requests) ||
@@ -221,7 +243,6 @@ export async function probeCloudflare(
       )
         throw new Error("analytics");
       requests += row.sum.requests;
-      if (number(row.sum?.cpuTimeUs)) cpuTimeUs += row.sum.cpuTimeUs;
       const status = row.dimensions.status;
       errors += ["success", "clientDisconnected"].includes(status)
         ? row.sum.errors
@@ -229,7 +250,7 @@ export async function probeCloudflare(
       if (/exceeded|limit|memory|cpu/i.test(status))
         resources += row.sum.requests;
     }
-    return { requests, errors, resources, cpuTimeUs };
+    return { requests, errors, resources };
   }
   try {
     if (service.check?.target === "workers") {
@@ -246,12 +267,12 @@ export async function probeCloudflare(
         return result(
           metrics.errors >= metrics.requests ? "outage" : "degraded",
           metrics.resources
-            ? `Worker resource-limit failures: ${metrics.resources}; execution failures: ${metrics.errors} / ${metrics.requests} observed requests in the last 15 minutes (analytics estimates).`
-            : `Worker execution failures: ${metrics.errors} / ${metrics.requests} observed requests in the last 15 minutes (analytics estimates).`,
+            ? `Worker resource-limit failures: ${share(metrics.resources, metrics.requests)}; execution failures: ${share(metrics.errors, metrics.requests)} of the calls in the last 15 minutes (analytics estimates).`
+            : `Worker execution failures: ${share(metrics.errors, metrics.requests)} of the calls in the last 15 minutes (analytics estimates).`,
         );
       return result(
         "operational",
-        `${metrics.requests} recent Worker invocations show no execution failures (analytics estimate). Application HTTP responses are checked separately.`,
+        "Recent Worker invocations show no execution failures (analytics estimate). Application HTTP responses are checked separately.",
       );
     }
     const daily = env.CLOUDFLARE_DAILY_REQUEST_LIMIT;
@@ -276,29 +297,28 @@ export async function probeCloudflare(
     const startOfDay = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
     const dayUsage = await workers(startOfDay, date.getTime(), false);
     if (daily) {
+      const level = usageLevel(dayUsage.requests, Number(daily));
       details.push(
-        `Cloudflare dashboard Worker requests today: ${dayUsage.requests} / ${Number(daily)} (analytics estimate; account quota).`,
+        `Cloudflare dashboard Worker requests today: ${level} (analytics estimate against the account quota).`,
       );
-      if (dayUsage.requests >= Number(daily) * 0.8)
-        warnings.push(
-          `Daily Worker request usage ${dayUsage.requests >= Number(daily) ? "has reached" : "is approaching"} the account quota (analytics estimate).`,
-        );
+      const warning = usageWarning("Daily Worker request", level);
+      if (warning) warnings.push(warning);
     } else {
-      details.push(`Cloudflare Worker requests today: ${dayUsage.requests} (analytics estimate; account quota is not configured).`);
+      details.push("Cloudflare Worker requests today: no level; the account quota is not configured.");
     }
-    details.push(`Cloudflare Worker CPU time today: ${Math.round(dayUsage.cpuTimeUs / 1000)} ms (analytics estimate).`);
     if (observabilityDaily) {
       try {
         const observedEvents = await telemetryEvents(startOfDay, date.getTime());
-        details.push(`Cloudflare dashboard Observability events today: ${observedEvents} / ${Number(observabilityDaily)} (live telemetry query).`);
-        if (observedEvents >= Number(observabilityDaily) * 0.8)
-          warnings.push(`Daily Observability event usage ${observedEvents >= Number(observabilityDaily) ? "has reached" : "is approaching"} the account quota.`);
+        const level = usageLevel(observedEvents, Number(observabilityDaily));
+        details.push(`Cloudflare dashboard Observability events today: ${level} (live telemetry query).`);
+        const warning = usageWarning("Daily Observability event", level);
+        if (warning) warnings.push(warning);
       } catch {
         details.push(`Cloudflare dashboard Observability events today: unavailable / ${Number(observabilityDaily)}; no verified event total was returned by the account telemetry query.`);
       }
     }
     if (buildMinutesMonthly)
-      details.push(`Cloudflare dashboard Workers build minutes this month: unavailable / ${Number(buildMinutesMonthly)}; the current Cloudflare analytics API credential does not expose build-minute use.`);
+      details.push(`Cloudflare dashboard Workers build minutes this month: unavailable / ${Number(buildMinutesMonthly)}; build-minute use is not measured.`);
     try {
       const inventory = await liveAccountInventory();
       const count = (label) => inventory.find((item) => item.label === label).count;
@@ -306,7 +326,7 @@ export async function probeCloudflare(
         `Live Cloudflare account inventory: ${count("Worker scripts")} Worker scripts, ${count("Pages projects")} Pages projects, ${count("KV namespaces")} KV namespaces, ${count("R2 buckets")} R2 buckets and ${count("Durable Object namespaces")} Durable Object namespaces; ${count("D1 databases")} D1 databases and ${count("Queues")} Queues.`,
       );
       details.push(
-        "Daily limit scope for active products: static Pages assets are free and unlimited. Product billing usage is unavailable to this collector; account dashboard quotas are published only when explicitly configured from the account plan.",
+        "Daily limit scope for active products: static Pages assets are free and unlimited. Product billing usage is not measured.",
       );
     } catch {
       gaps.push(
@@ -355,7 +375,7 @@ export async function probeCloudflare(
           .filter((row) => row.dimensions.edgeResponseStatus >= 500)
           .reduce((sum, row) => sum + row.count, 0);
         details.push(
-          `Last 15 minutes across the zone: ${total} responses, ${throttled} HTTP 429, ${failed} HTTP 5xx (analytics estimates).`,
+          `Last 15 minutes across the zone: ${share(throttled, total)} HTTP 429, ${share(failed, total)} HTTP 5xx (analytics estimates).`,
         );
         if (throttled > 0)
           warnings.push(

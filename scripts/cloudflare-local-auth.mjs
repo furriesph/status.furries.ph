@@ -2,8 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 
-// Explicit local opt-in only. Never invokes login/browser or copies OAuth to public files.
-// Wrangler resolves encrypted Windows credentials and refreshes existing OAuth when needed.
+// Explicit local opt-in only. Never opens a login page and never writes a token to a file.
 export async function resolveCloudflareLocalAuth({
   env = process.env,
   execFileImpl = promisify(execFile),
@@ -27,7 +26,7 @@ export async function resolveCloudflareLocalAuth({
         timeout: 30000,
         maxBuffer: 64 * 1024,
         windowsHide: true,
-        // Do not let a previously copied OAuth token take precedence over the refreshable store.
+        // Tokens from the environment must not take precedence.
         env: {
           ...env,
           CLOUDFLARE_API_TOKEN: "",

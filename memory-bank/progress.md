@@ -27,7 +27,7 @@
 
 ## TASK002 - 2026-09-10 (historical interim policy; superseded below)
 
-Supersedes the initial unknown-state policy and 34-entry inventory above with 39 components and explicit degraded monitoring gaps. Added real Supabase database/auth/capacity probes, Cloudflare runtime/request analytics, provider incidents and expiring service heartbeat ingestion. Snapshot v2 and UI distinguish evidence and historical No data. Local live Supabase query/auth/capacity and both public provider feeds validated; Cloudflare account telemetry is unverified without an authorized token. Production activation remains separate. Integration checks and final evidence are tracked in TASK002.
+Supersedes the initial unknown-state policy and 34-entry inventory above with 39 components and explicit degraded monitoring gaps. Added real Supabase database/auth/capacity probes, Cloudflare runtime/request analytics, provider incidents and expiring service heartbeat ingestion. Snapshot v2 and UI distinguish evidence and historical No data. Local live Supabase query/auth/capacity and both public provider feeds validated. Production activation remains separate. Integration checks and final evidence are tracked in TASK002.
 
 ## TASK002 latest telemetry revision - 2026-09-10
 

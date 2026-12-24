@@ -1,4 +1,4 @@
-# Verification evidence — 2026-09-10
+# Verification evidence: 2026-09-10
 
 ## Implemented scope
 
@@ -8,7 +8,7 @@ Source stack verified from the sibling Partners v2 package and configuration: Re
 
 ## Live observations
 
-Local collector at 2026-09-09T20:32:57.292Z: 10 public probes operational and 24 entries unknown. These are historical observations from this machine, not certification of production workflows. CMS redirects are not followed; protected workflows lack safe probes; the admin portal is an unlaunched scaffold. No production outage is inferred for an undeployed surface.
+Local collector at 2026-09-09T20:32:57.292Z: 10 public probes operational and 24 entries unknown. These are historical observations from this machine, not certification of production workflows. CMS redirects are not followed; protected workflows lack safe probes. No production outage is inferred for an undeployed surface.
 
 The API probe checks its public country-list response, not database, authentication or transactional readiness. The snapshot naturally becomes stale after 15 minutes unless collection runs again.
 

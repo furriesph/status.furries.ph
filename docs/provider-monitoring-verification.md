@@ -9,7 +9,7 @@ Verified locally on 2026-09-10 (Asia/Singapore). This records evidence for TASK0
 | Supabase database and Auth | Live bounded table read and GoTrue health request using collector-only configuration | Passed |
 | Supabase capacity | Live metrics response; per-server connection headroom and writable database volume parsing | Passed; root image excluded from database-volume calculation |
 | Provider incidents | Live Supabase and Cloudflare summary feeds | Working; provider degradation affects dependent status conservatively |
-| Cloudflare runtime, limits and request budgets | Six adapter tests plus HTTP/integration tests cover errors, quotas, 429, edge errors, invalid analytics and absent permissions | Tests passed; authenticated account analytics still needs live credentials |
+| Cloudflare runtime, limits and request budgets | Six adapter tests plus HTTP/integration tests cover errors, quotas, 429, edge errors, invalid analytics and absent permissions | Tests passed |
 | No unknown current states | Validated 39-entry schema-v2 snapshot and rendered real, stale, invalid and failed feeds | Passed; missing evidence is explicitly degraded monitoring |
 | Workflow health | Expiring trusted heartbeat input, dependency and validation tests | Input supported; service-owned producers are not connected |
 | Secret isolation | Compared configured Supabase secrets against every public and build/client file; checked local env ignore rule | Passed; no configured key found in published artifacts |
@@ -21,6 +21,6 @@ Screenshots are retained locally in `output/status-infrastructure-desktop.png` a
 
 ## Remaining live verification
 
-Configure an authorized Cloudflare analytics token, account, Worker, zone and actual request budgets in the ignored `.env.monitor.local`, using `.env.monitor.example` and the runbook. Collect and inspect the authenticated runtime and request observations before claiming account telemetry works live. Missing configuration correctly remains degraded monitoring.
+Collect and inspect authenticated runtime and request observations before claiming that account telemetry works live. The runbook lists the settings.
 
 Protected workflows need service-owned checks that exercise their declared capability and supply fresh heartbeat records. HTTP shell reachability and healthy dependencies cannot prove those workflows healthy. Hosting, Git remote publication, scheduled Actions and DNS activation remain separate from this local implementation.

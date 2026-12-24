@@ -112,7 +112,7 @@ export async function probeOperations(
     if (!token)
       return {
         status: "unknown",
-        message: `${provider} readiness credentials are absent.`,
+        message: `${provider} readiness is not measured.`,
       };
     try {
       const response = await fetchImpl(
@@ -150,7 +150,7 @@ export async function probeOperations(
         return {
           status: "unknown",
           denied: true,
-          message: `${provider} collector readiness access was denied (HTTP ${response.status}); production credential parity is unverified.`,
+          message: `${provider} readiness could not be verified.`,
         };
       }
       const reader = response.body?.getReader();
@@ -289,9 +289,8 @@ export async function probeOperations(
       // Checked for readability only: how many payments arrive is not published.
       summaryCounts(s.rego_payments, ["confirmed"]);
       summaryCounts(s.shop_payments, ["confirmed"]);
-      // The platform has manual confirmation and reconciliation, not a configured
-      // hosted payment-provider integration. Empty recent confirmations do not
-      // make that internal workflow unavailable.
+      // Covers recorded confirmation and reconciliation, not hosted checkout.
+      // Empty recent confirmations do not make that workflow unavailable.
       return result(
         "operational",
         `Manual payment confirmation and reconciliation records for registrations and shop orders are readable. No hosted external checkout provider is configured; that separate prelaunch capability is not inferred.`,

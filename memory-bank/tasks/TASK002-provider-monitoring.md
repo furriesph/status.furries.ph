@@ -1,11 +1,11 @@
 # TASK002 - Provider, database and capacity monitoring
 
-**Status:** Active - integration verification and configuration gaps tracked
+**Status:** Active
 **Created:** 2026-09-10
 
 ## Request
 
-Detect Supabase database issues, Cloudflare incidents, API/request limits and uptime problems; replace missing instrumentation with real telemetry; retain Unknown where evidence is genuinely unavailable (latest user policy).
+Detect Supabase database issues, Cloudflare incidents, API/request limits and uptime problems; replace missing instrumentation with real telemetry; retain Unknown where evidence is genuinely unavailable.
 
 ## Acceptance criteria
 
@@ -23,7 +23,7 @@ Detect Supabase database issues, Cloudflare incidents, API/request limits and up
 - [x] Update AI guidance and operational configuration documentation.
 - [x] Verify live Supabase query/auth/capacity and public provider feeds.
 - [x] Complete final rendered verification for the latest telemetry revision (previous browser pass is historical).
-- [ ] Obtain missing execution evidence without inventing health.
+- [ ] Extend execution evidence without inventing health.
 - [x] Live-verify Cloudflare account telemetry.
 - [x] Replace placeholder heartbeat inventory with reviewed real platform/operations/media probes.
 
@@ -37,14 +37,14 @@ GitHub's internal schedule is removed. The platform API starts the collector six
 
 Plan recorded in docs/provider-monitoring-plan.md. Server-only checks and v2 semantics implemented. Heartbeat inputs have an explicit local file contract; the workflow has no heartbeat file producer.
 
-Final local integration checks passed: typecheck, 37 tests, live collection of 39 observations, data validation and production build. Playwright verified desktop/mobile rendering, stale/error/invalid feeds, incident override and recovery. Public artifact secret comparison passed. Future heartbeat timestamps are rejected independently. Evidence and remaining live gates are recorded in docs/provider-monitoring-verification.md. Account analytics and protected workflow producers remain outstanding; the task is not fully live-certified.
+Final local integration checks passed: typecheck, 37 tests, live collection of 39 observations, data validation and production build. Playwright verified desktop/mobile rendering, stale/error/invalid feeds, incident override and recovery. Public artifact secret comparison passed. Future heartbeat timestamps are rejected independently. Evidence is recorded in docs/provider-monitoring-verification.md.
 
-### 2026-09-10 - latest user policy and live telemetry
+### 2026-09-10 - Unknown policy and live telemetry
 
 Unknown restored for genuinely unavailable evidence. Real platform reads, operational receipt/count queries and media checks replace every registry heartbeat placeholder. Plan quotas are not invented. Idle workflows retain Unknown. Local monitor:watch refreshes the preview.
 
 ### Final local verification — 2026-09-10
-57 tests, typecheck, live collection, schema validation and build passed. Desktop/mobile Playwright verified 39 rendered observations, unknown/stale/failure behavior and recovery. Secret comparison passed. CMS gate/shell mismatch corrected. Continuous local preview collector running. Detailed current evidence and unresolved external barriers: docs/actual-telemetry-verification.md.
+57 tests, typecheck, live collection, schema validation and build passed. Desktop/mobile Playwright verified 39 rendered observations, unknown/stale/failure behavior and recovery. Secret comparison passed. CMS gate/shell mismatch corrected. Detailed evidence: docs/actual-telemetry-verification.md.
 
 ### Live account budget update — 2026-09-10
 The collector now reads the actual Worker settings and account-wide request analytics.
@@ -53,19 +53,19 @@ The collector now reads the actual Worker settings and account-wide request anal
 Added an exclusive local publication lock so the local watcher and an on-demand collection cannot collide while replacing status artifacts on Windows. Parallel collector verification, the full suite, data validation and build passed.
 
 ### Daily Cloudflare product limits — 2026-09-10
-The collector now reads the live account inventory on every Cloudflare limits check and publishes actual UTC-day Worker requests alongside the active product rules.
+The collector now reads the live account inventory on every Cloudflare limits check. The use of daily allowances is published as a level in words.
 
 ### Supabase product limits — 2026-09-10
-Added a direct metrics component for live database disk and connection ceilings/use, Realtime subscriptions and pooler capacity. It uses the same 80% capacity-warning threshold as the database capacity component. Plan allowances, MAU, egress and Storage billing usage remain stated as unavailable rather than inferred.
+Added a direct metrics component for live database disk and connection ceilings/use, Realtime subscriptions and pooler capacity. Plan allowances, MAU, egress and Storage billing usage remain stated as unavailable rather than inferred.
 
 ### Independent Discord and Telegram readiness — 2026-09-10
 Split the former combined messaging component into direct Discord and Telegram status rows, so a problem with one cannot turn the other Unknown.
 
 ### Payment workflow boundary — 2026-09-10
-Source inspection confirmed no hosted payment-provider integration is configured. The status inventory now distinguishes operational manual payment confirmation/reconciliation from the explicitly not-launched hosted external checkout capability. Full suite: 62 tests and a live 42-observation collection passed.
+The status inventory now separates payment records from hosted external checkout. Full suite: 62 tests and a live 42-observation collection passed.
 
 ### Verbose product diagnostics — 2026-09-10
-Every expanded service now has progress bars for the 15-minute freshness window, 3-second response-time budget and recorded 30-day observed-success rate. Supabase adds direct disk, database-connection and pooler headroom. Cloudflare adds the actual Workers Standard monthly inclusion and labels daily Worker use as quota-unavailable because no daily hard cap exists. Each row presents its measured scope, observed evidence, possible causes and a next check; potential causes are visibly diagnostic, not unproven incident claims. Full suite: 62 tests, data validation and production build passed. Playwright confirmed desktop and 390px mobile rendering.
+Every expanded service now has progress bars for the 15-minute freshness window, 3-second response-time budget and recorded 30-day observed-success rate. Supabase adds direct disk, database-connection and pooler headroom. Each row presents its measured scope, observed evidence, possible causes and a next check; potential causes are visibly diagnostic, not unproven incident claims. Full suite: 62 tests, data validation and production build passed. Playwright confirmed desktop and 390px mobile rendering.
 
 ### Duplicate-detail removal — 2026-09-10
 Removed the redundant raw observation facts from every expanded row. The signal panel is now the single presentation of timestamps, latency, success and capacity values; Diagnosis remains the single presentation of evidence, possible causes and next checks. Typecheck, 62 tests, data validation and build passed; Playwright confirmed the rendered row.

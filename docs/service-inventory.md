@@ -30,7 +30,7 @@ The 42-entry registry in `config/services.json` is authoritative. All heartbeat 
 | Safety reports & appeals | Community workflows | Reviewed service data reads; protected writes untested (reports) |
 | Registration & ticketing | Community workflows | Reviewed service data reads; protected writes untested (registration) |
 | Payment records & reconciliation | Community workflows | Manual confirmation and reconciliation records (operations) |
-| Hosted external checkout | Community workflows | Explicit lifecycle: no provider configured |
+| Hosted external checkout | Community workflows | Explicit lifecycle |
 | Dealers, groups & event shop | Community workflows | Reviewed service data reads; protected writes untested (dealers) |
 | Social feeds & messaging | Community workflows | Reviewed service data reads; protected writes untested (social-workflows) |
 | Social federation & publishing | Community workflows | Recent operational count/receipt telemetry; idle success not assumed (federation) |
