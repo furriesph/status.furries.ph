@@ -215,7 +215,7 @@
       "status": "operational",
       "checkedAt": "2026-09-12T21:58:43.389Z",
       "latencyMs": 481,
-      "message": "Manual payment confirmation and reconciliation records are readable: 0 registrations, 0 shop payments confirmed in the last 15 minutes. No hosted external checkout provider is configured; that separate prelaunch capability is not inferred.",
+      "message": "Manual payment confirmation and reconciliation records for registrations and shop orders are readable. No hosted external checkout provider is configured; that separate prelaunch capability is not inferred.",
       "evidence": "direct"
     },
     {
@@ -279,7 +279,7 @@
       "status": "unknown",
       "checkedAt": "2026-09-12T21:58:43.389Z",
       "latencyMs": 530,
-      "message": "telegram collector readiness access was denied (HTTP 401); production credential parity is unverified. Last 15 min: 0 successful, 0 failed; 0 overdue/stalled.",
+      "message": "telegram readiness could not be verified. Last 15 min: 0 successful, 0 failed; 0 overdue/stalled.",
       "evidence": "monitoring-gap"
     },
     {
@@ -327,7 +327,7 @@
       "status": "operational",
       "checkedAt": "2026-09-12T21:58:43.389Z",
       "latencyMs": 239,
-      "message": "55 recent Worker invocations show no execution failures (analytics estimate). Application HTTP responses are checked separately.",
+      "message": "Recent Worker invocations show no execution failures (analytics estimate). Application HTTP responses are checked separately.",
       "evidence": "direct"
     },
     {
@@ -335,7 +335,7 @@
       "status": "operational",
       "checkedAt": "2026-09-12T21:58:43.389Z",
       "latencyMs": 1748,
-      "message": "Live Supabase product limits: database disk 397.1 MiB / 1.93 GiB (20%); busiest database connection pool 8 / 60 (13%); 282 Auth users; 0 active Realtime subscriptions; 1 / 200 pooler client connections. Supabase Management API requests across the latest 15 one-minute samples: Auth 10; Realtime 0; REST 590; Storage 0. Current Auth rate limits per configured rolling hour: anonymous users 30; email sends 150; SMS sends 30; token refreshes 150; verification attempts 30; OTP requests 30; Web3 requests 30. Organization plan allowances, MAU, egress and Storage billing usage are not inferred.",
+      "message": "Live Supabase product limits: database disk 397.1 MiB / 1.93 GiB (20%); busiest database connection pool 8 / 60 (13%); 0 active Realtime subscriptions; 1 / 200 pooler client connections. Supabase Management API requests across the latest 15 one-minute samples: Auth 10; Realtime 0; REST 590; Storage 0. Organization plan allowances, MAU, egress and Storage billing usage are not inferred.",
       "evidence": "direct"
     },
     {
@@ -343,7 +343,7 @@
       "status": "operational",
       "checkedAt": "2026-09-12T21:58:43.389Z",
       "latencyMs": 2037,
-      "message": "Account request usage is below configured warning levels. Cloudflare dashboard Worker requests today: 9322 / 100000 (analytics estimate; account quota). Cloudflare Worker CPU time today: 83962 ms (analytics estimate). Cloudflare dashboard Observability events today: 12487 / 200000 (live telemetry query). Cloudflare dashboard Workers build minutes this month: unavailable / 3000; the current Cloudflare analytics API credential does not expose build-minute use. Live Cloudflare account inventory: 6 Worker scripts, 54 Pages projects, 1 KV namespaces, 1 R2 buckets and 4 Durable Object namespaces; 0 D1 databases and 0 Queues. Daily limit scope for active products: static Pages assets are free and unlimited. Product billing usage is unavailable to this collector; account dashboard quotas are published only when explicitly configured from the account plan. Additional monitoring detail: Zone response-code analytics are unavailable or incomplete. Analytics are sampled estimates, not billing totals.",
+      "message": "Account request usage is below configured warning levels. Cloudflare dashboard Worker requests today: normal (analytics estimate against the account quota). Cloudflare dashboard Observability events today: normal (live telemetry query). Cloudflare dashboard Workers build minutes this month: unavailable / 3000; build-minute use is not measured. Live Cloudflare account inventory: 6 Worker scripts, 54 Pages projects, 1 KV namespaces, 1 R2 buckets and 4 Durable Object namespaces; 0 D1 databases and 0 Queues. Daily limit scope for active products: static Pages assets are free and unlimited. Product billing usage is not measured. Additional monitoring detail: Zone response-code analytics are unavailable or incomplete. Analytics are sampled estimates, not billing totals.",
       "evidence": "direct"
     }
   ],

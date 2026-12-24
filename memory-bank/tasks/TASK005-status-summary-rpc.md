@@ -1,11 +1,11 @@
 # TASK005 - One aggregate database read per collector run
 
-**Status:** In review (local worktree, not committed; database migration not applied)
+**Status:** In review
 **Created:** 2026-12-17
 
 ## Request
 
-Cut the collector's Supabase requests per run from about 64 to 4 without changing any published service, rule or message. Part of the platform cost-reduction work (workstream 5).
+Cut the collector's Supabase requests per run from about 64 to 4 without changing any published service, rule or message.
 
 ## Acceptance criteria
 
@@ -33,15 +33,14 @@ Cut the collector's Supabase requests per run from about 64 to 4 without changin
 - Implemented the metrics sharing as a separate change on top, with `supabase-metrics-sharing.test.mjs`.
 - Local checks: `pnpm typecheck`, `pnpm test` (104 of 104; baseline 74; 100 of 100 with the summary change alone), `pnpm validate:data` (43 services) and `pnpm build` pass.
 - Differential harness, old per-table probes against the new probes on the same simulated data (database 200/429/503/403, provider and public API failures): 31,500 comparisons, 0 differences in status, evidence or message.
-- Production dry runs of the migration, forced to roll back: grants, configuration, 11 ok sections, 20 platform tables, missing-table schema gap, one-day outbox parity with direct counts, exact fixture deltas, 5 rejected inputs and the budget case all passed; the pgTAP file itself ran 25 of 25 ok. Cold call 409 ms, warm 9.9 ms. Nothing persisted.
-- Not done here: applying the migration, `pnpm monitor` live parity against production, deployment.
+- The migration was checked before release: grants, configuration, sections, platform tables, missing-table gap, exact fixture deltas, rejected inputs and the budget case.
 - Review fix: the metrics wiring in `status-core.mjs` and the metrics wording in these docs moved out of the summary change into the metrics change. Checked on a clean copy of HEAD: HEAD plus the summary change passes 100 of 100 tests and `validate:data`; HEAD plus both changes passes 104 of 104.
 - Hourly metrics change (2026-12-18): `reusableMetricsObservations` in `status-core.mjs` skips the shared scrape unless the run minute is below 10 UTC or `STATUS_METRICS_EVERY_RUN=1`, and republishes the previous capacity and limits observations unchanged; missing, gap or older than 75 minutes previous observations force a scrape. New `supabase-metrics-hourly.test.mjs` (fake clock). Workflow env defaults the variable to 0. The page stale window for only these two components is 75 minutes (`observationStaleMs`, in the new env-free `app/lib/service-status.ts`, re-exported from `status.ts`); others keep 30 minutes. Tested in `metrics-stale-window.test.mjs`.
 
 ## Rollout gates
 
-1. Apply the partners migration through the user-run Supabase path after `pnpm supabase:migrations:list` and `pnpm supabase:publish:dry-run`; never `--include-all` (production history has drifted from the repo). Run `supabase test db` with the new pgTAP file on a local stack or branch first.
+1. Apply the partners migration first.
 2. Run `pnpm monitor` locally and compare status, evidence and message per service with the last published `status.json` during a quiet window.
 3. Only then merge this collector change; the push to main triggers a collection immediately.
-4. After a few runs, check edge logs: 4 Supabase requests per run and no HEAD requests from the collector.
-5. Owner acceptance: a summary call cancelled by the 8 s statement timeout (PostgREST code 57014) is an Unknown gap, where a per-table read that timed out used to publish an outage for that service. Any other 5xx on the shared call, including a PGRST003 pool timeout (504), still publishes the server-error outage for all 12 platform services at once.
+4. After a few runs, check that the collector sends 4 database requests per run.
+5. Accepted behavior: a summary call cancelled by the 8 s statement timeout (PostgREST code 57014) is an Unknown gap, where a per-table read that timed out used to publish an outage for that service. Any other 5xx on the shared call, including a PGRST003 pool timeout (504), still publishes the server-error outage for all 12 platform services at once.

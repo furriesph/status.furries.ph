@@ -13,3 +13,13 @@ output/
 *.log
 *.tsbuildinfo
 .DS_Store
+
+# Secrets, keys and certificates
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore

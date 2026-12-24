@@ -427,12 +427,12 @@
     "id": "supabase-provider",
     "name": "Supabase provider",
     "group": "Infrastructure",
-    "description": "Provider incidents affecting Database, Auth and API Gateway.",
+    "description": "Provider incidents, and the Auth and Realtime components.",
     "url": "https://status.supabase.com/",
     "check": {
       "kind": "provider",
       "provider": "supabase",
-      "components": ["Database", "Auth", "API Gateway"]
+      "components": ["Auth", "Realtime"]
     }
   },
   {

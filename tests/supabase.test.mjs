@@ -99,13 +99,13 @@ test("product limits publish live product capacity without inventing billing all
   assert.equal(result.status, "operational");
   assert.match(result.message, /database disk 30 KiB \/ 100 KiB \(30%\)/);
   assert.match(result.message, /20 \/ 100 \(20%\)/);
-  assert.match(result.message, /42 Auth users/);
+  assert.doesNotMatch(result.message, /42|Auth users/);
   assert.match(result.message, /3 active Realtime subscriptions/);
   assert.match(result.message, /7 \/ 200 pooler client connections/);
-  assert.match(result.message, /separate management analytics credential is required/);
+  assert.match(result.message, /Management API request usage is not collected/);
   assert.doesNotMatch(JSON.stringify(result), /PRIVATE/);
 });
-test("product limits include verified Management API activity and configured Auth limits", async () => {
+test("product limits include verified Management API activity and never the sign-in limits", async () => {
   const management = {
     ...env,
     SUPABASE_MANAGEMENT_TOKEN: "MANAGEMENT_PRIVATE",
@@ -131,22 +131,12 @@ test("product limits include verified Management API activity and configured Aut
             },
           ],
         });
-      if (endpoint.pathname.endsWith("/config/auth"))
-        return Response.json({
-          rate_limit_anonymous_users: 30,
-          rate_limit_email_sent: 150,
-          rate_limit_sms_sent: 30,
-          rate_limit_token_refresh: 150,
-          rate_limit_verify: 30,
-          rate_limit_otp: 30,
-          rate_limit_web3: 30,
-        });
       throw Error(`Unexpected Management API request: ${endpoint.pathname}`);
     },
   });
   assert.equal(result.status, "operational");
   assert.match(result.message, /latest 1 one-minute samples: Auth 1; Realtime 2; REST 3; Storage 4/);
-  assert.match(result.message, /anonymous users 30; email sends 150; SMS sends 30/);
+  assert.doesNotMatch(result.message, /rate limits per|per hour|OTP|verification attempts/i);
   assert.doesNotMatch(JSON.stringify(result), /MANAGEMENT_PRIVATE/);
 });
 test("product limits degrade with the same 80% capacity threshold", async () => {

@@ -40,7 +40,7 @@ const run = (target, options = {}) =>
   );
 test("quiet telemetry remains unknown unless the read establishes an idle queue state", async () => {
   for (const target of operationTargets.filter(
-    (t) => !["sms", "payments", "jobs", "federation", "lan"].includes(t),
+    (t) => !["email", "sms", "payments", "jobs", "federation", "lan"].includes(t),
   )) {
     const f = fixture();
     const result = await run(target, f);
@@ -50,29 +50,60 @@ test("quiet telemetry remains unknown unless the read establishes an idle queue 
   }
 });
 test("idle queues and inactive LAN sessions are known operational states", async () => {
-  for (const target of ["jobs", "federation", "lan"]) {
+  for (const target of ["email", "jobs", "federation", "lan"]) {
     const result = await run(target, fixture());
     assert.equal(result.status, "operational", target);
     assert.equal(result.evidence, "direct", target);
     assert.match(result.message, /idle|currently active/i, target);
   }
 });
-test("recent success on every email path establishes scoped dispatch evidence", async () => {
+test("email reports what the platform's own mail sender recorded", async () => {
+  const requests = [];
   const f = fixture((s) => {
+    s.sections.auth_email_outbox.successes = 4;
+    s.sections.bnpl_email_outbox.successes = 1;
     s.sections.email_blast_messages.successes = 1;
     s.sections.planning_outbox.email.successes = 1;
   });
-  const result = await run("email", f);
+  const result = await run("email", {
+    env: { ...env, GAS_EMAIL_WEBHOOK_URL: "https://script.google.com/macros/s/retired/exec" },
+    fetchImpl: async (url, options) => {
+      requests.push(new URL(url).hostname);
+      return f.fetchImpl(url, options);
+    },
+  });
   assert.equal(result.status, "operational");
+  assert.match(result.message, /Last 15 min: 7 successful, 0 failed; 0 overdue\/stalled\./);
   assert.match(result.message, /not inbox delivery/);
+  assert.deepEqual(requests, [new URL(env.SUPABASE_URL).hostname]);
 });
-test("one quiet email path keeps dispatch evidence incomplete", async () => {
-  const result = await run(
+test("refused or stuck mail in any queue degrades email", async () => {
+  for (const patch of [
+    (s) => void (s.sections.auth_email_outbox.failures = 1),
+    (s) => void (s.sections.auth_email_outbox.overdue = 1),
+    (s) => void (s.sections.bnpl_email_outbox.failures = 1),
+    (s) => void (s.sections.bnpl_email_outbox.stalled = 1),
+    (s) => void (s.sections.email_blast_messages.failures = 1),
+    (s) => void (s.sections.planning_outbox.email.overdue = 1),
+  ])
+    assert.equal((await run("email", fixture(patch))).status, "degraded");
+});
+test("quiet mail queues are reported as idle, and a missing queue as a gap", async () => {
+  const idle = await run("email", fixture());
+  assert.equal(idle.status, "operational");
+  assert.match(idle.message, /currently idle and readable/);
+  const recent = await run(
     "email",
-    fixture((s) => void (s.sections.email_blast_messages.successes = 1)),
+    fixture((s) => void (s.sections.auth_email_outbox.successes = 1)),
   );
-  assert.equal(result.status, "unknown");
-  assert.match(result.message, /Last 15 min: 1 successful, 0 failed; 0 overdue\/stalled\./);
+  assert.equal(recent.status, "operational");
+  assert.doesNotMatch(recent.message, /idle/);
+  const missing = await run(
+    "email",
+    fixture((s) => void delete s.sections.auth_email_outbox),
+  );
+  assert.equal(missing.status, "unknown");
+  assert.equal(missing.evidence, "monitoring-gap");
 });
 test("failure and overdue work overrides recent queue successes", async () => {
   for (const patch of [
@@ -159,7 +190,7 @@ test("manual payment reconciliation remains operational without an external chec
     }),
   );
   assert.equal(result.status, "operational");
-  assert.match(result.message, /1 registrations, 1 shop payments/);
+  assert.doesNotMatch(result.message, /\d+ (?:registrations|shop payments)/);
   assert.match(result.message, /No hosted external checkout provider is configured/);
 });
 test("missing credentials, denied, malformed and failed sections remain unknown and sanitized", async () => {
@@ -354,7 +385,9 @@ test("denied collector credentials remain unknown despite successful receipt his
     });
     assert.equal(result.status, "unknown");
     assert.equal(result.evidence, "monitoring-gap");
-    assert.match(result.message, /production credential parity is unverified/);
+    assert.match(result.message, /discord readiness could not be verified\. telegram readiness could not be verified\./);
+    // The public page never says why the collector could not look.
+    assert.doesNotMatch(result.message, /denied|credential|HTTP \d/);
     assert.match(result.message, /4 successful/);
   }
 });

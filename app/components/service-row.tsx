@@ -9,6 +9,7 @@ import {
   serviceStatus,
 } from "../lib/status";
 import type { Service, Snapshot } from "../lib/types";
+import { readUsageLevel, readZoneShares, type UsageLevel } from "../lib/usage-level";
 
 const FRESHNESS_WINDOW_MS = 15 * 60_000;
 const SLOW_RESPONSE_MS = 3_000;
@@ -300,10 +301,8 @@ function productMetrics(service: Service, message: string): Metric[] {
     const disk = /database disk [^()]+\((\d+)%\)/i.exec(message);
     const connections = /connection pool (\d+)\s*\/\s*(\d+)\s*\((\d+)%\)/i.exec(message);
     const pooler = /(\d+)\s*\/\s*(\d+) pooler client connections/i.exec(message);
-    const authUsers = /(\d+) Auth users/i.exec(message);
     const realtime = /(\d+) active Realtime subscriptions/i.exec(message);
     const requests = /latest (\d+) one-minute samples:\s*Auth (\d+);\s*Realtime (\d+);\s*REST (\d+);\s*Storage (\d+)/i.exec(message);
-    const authLimits = /Current Auth rate limits per configured rolling hour:\s*anonymous users (\d+);\s*email sends (\d+);\s*SMS sends (\d+);\s*token refreshes (\d+);\s*verification attempts (\d+);\s*OTP requests (\d+);\s*Web3 requests (\d+)/i.exec(message);
     return [
       disk && {
         label: "Database disk",
@@ -326,13 +325,6 @@ function productMetrics(service: Service, message: string): Metric[] {
         note: "Live client connections through the database pooler.",
         tone: capacityTone((Number(pooler[1]) / Number(pooler[2])) * 100),
       },
-      authUsers && {
-        label: "Auth users",
-        value: authUsers[1],
-        percent: null,
-        note: "Current user count; plan MAU allowance is unavailable to the collector.",
-        tone: "neutral" as const,
-      },
       realtime && {
         label: "Realtime subscriptions",
         value: realtime[1],
@@ -347,97 +339,63 @@ function productMetrics(service: Service, message: string): Metric[] {
         note: `Auth ${Number(requests[2]).toLocaleString()} · Realtime ${Number(requests[3]).toLocaleString()} · REST ${Number(requests[4]).toLocaleString()} · Storage ${Number(requests[5]).toLocaleString()} requests. These are observed activity totals, not plan allowances.`,
         tone: "neutral" as const,
       },
-      ...(
-        authLimits
-          ? [
-              ["Anonymous users", authLimits[1]],
-              ["Email sends", authLimits[2]],
-              ["SMS sends", authLimits[3]],
-              ["Token refreshes", authLimits[4]],
-              ["Verification attempts", authLimits[5]],
-              ["OTP requests", authLimits[6]],
-              ["Web3 requests", authLimits[7]],
-            ].map(([label, limit]) => ({
-              label: `Auth rate limit · ${label}`,
-              value: `${Number(limit).toLocaleString()} / hour`,
-              percent: null,
-              note: "Current configured Supabase Auth rolling-hour limit. Usage inside this window is not exposed by the provider API.",
-              tone: "neutral" as const,
-            }))
-          : []
-      ),
     ].filter(Boolean) as Metric[];
   }
   if (service.id === "request-limits") {
-    const daily = /Cloudflare dashboard Worker requests today:\s*(\d+)\s*\/\s*(\d+)/i.exec(message);
-    const cpuTime = /Cloudflare Worker CPU time today:\s*(\d+) ms/i.exec(message);
-    const observability = /Cloudflare dashboard Observability events today:\s*(?:(\d+)\s*\/\s*|unavailable\s*\/\s*)(\d+)/i.exec(message);
+    const daily = readUsageLevel(message, "Worker requests");
+    const observability = readUsageLevel(message, "Observability events");
+    const observabilityGap = /Cloudflare dashboard Observability events today:\s*unavailable\s*\/\s*(\d+)/i.exec(message);
     const buildMinutes = /Cloudflare dashboard Workers build minutes this month:\s*unavailable\s*\/\s*(\d+)/i.exec(message);
-    const zone = /Last 15 minutes across the zone:\s*(\d+) responses,\s*(\d+) HTTP 429,\s*(\d+) HTTP 5xx/i.exec(message);
+    const zone = readZoneShares(message);
     const inventory = /Live Cloudflare account inventory:\s*(\d+) Worker scripts,\s*(\d+) Pages projects,\s*(\d+) KV namespaces,\s*(\d+) R2 buckets and\s*(\d+) Durable Object namespaces;\s*(\d+) D1 databases and\s*(\d+) Queues/i.exec(message);
     return [
       daily && {
         label: "Worker requests today",
-        value: `${Number(daily[1]).toLocaleString()} / ${Number(daily[2]).toLocaleString()}`,
-        percent: (Number(daily[1]) / Number(daily[2])) * 100,
-        note: "Live account-wide analytics against the dashboard's daily Workers allowance.",
-        tone: capacityTone((Number(daily[1]) / Number(daily[2])) * 100),
-      },
-      cpuTime && {
-        label: "Worker CPU time today",
-        value: `${Number(cpuTime[1]).toLocaleString()} ms`,
-        percent: null,
-        note: "Live account-wide execution CPU time from Workers analytics.",
-        tone: "neutral" as const,
+        value: levelLabels[daily],
+        percent: daily === "limit reached" ? 100 : null,
+        note: "Level of the daily Workers allowance, from live account-wide analytics.",
+        tone: levelTone(daily),
       },
       observability && {
         label: "Observability events today",
-        value: observability[1]
-          ? `${Number(observability[1]).toLocaleString()} / ${Number(observability[2]).toLocaleString()}`
-          : `Unavailable / ${Number(observability[2]).toLocaleString()}`,
-        percent: observability[1]
-          ? (Number(observability[1]) / Number(observability[2])) * 100
-          : null,
-        note: observability[1]
-          ? "Live account telemetry event total."
-          : "The account allowance is known, but this collection did not receive a verified telemetry event total.",
-        tone: observability[1]
-          ? capacityTone((Number(observability[1]) / Number(observability[2])) * 100)
-          : ("neutral" as const),
+        value: levelLabels[observability],
+        percent: observability === "limit reached" ? 100 : null,
+        note: "Level of the daily event allowance, from live account telemetry.",
+        tone: levelTone(observability),
+      },
+      observabilityGap && {
+        label: "Observability events today",
+        value: `Unavailable / ${Number(observabilityGap[1]).toLocaleString()}`,
+        percent: null,
+        note: "The account allowance is known, but this collection did not receive a verified telemetry event total.",
+        tone: "neutral" as const,
       },
       buildMinutes && {
         label: "Workers build minutes this month",
         value: `Unavailable / ${Number(buildMinutes[1]).toLocaleString()}`,
         percent: null,
-        note: "The account allowance is known. The permitted analytics API does not expose current build-minute use.",
-        tone: "neutral" as const,
-      },
-      zone && {
-        label: "Zone responses · 15 min",
-        value: Number(zone[1]).toLocaleString(),
-        percent: null,
-        note: "Cloudflare response-count analytics for the monitored zone.",
+        note: "The account allowance is known. Current build-minute use is not measured.",
         tone: "neutral" as const,
       },
       zone && {
         label: "Rate-limited responses · 15 min",
-        value: Number(zone[2]).toLocaleString(),
-        percent: Number(zone[1]) ? (Number(zone[2]) / Number(zone[1])) * 100 : 0,
-        note: "HTTP 429 responses observed by Cloudflare across the monitored zone.",
-        tone: Number(zone[2]) ? "bad" as const : "good" as const,
+        value: zone.throttled.label,
+        percent: zone.throttled.percent,
+        note: "Share of HTTP 429 responses observed by Cloudflare across the monitored zone.",
+        tone: zone.throttled.percent ? "bad" as const : "good" as const,
       },
       zone && {
         label: "Server errors · 15 min",
-        value: Number(zone[3]).toLocaleString(),
-        percent: Number(zone[1]) ? (Number(zone[3]) / Number(zone[1])) * 100 : 0,
-        note: "HTTP 5xx responses observed by Cloudflare across the monitored zone.",
-        tone: Number(zone[3]) ? "bad" as const : "good" as const,
+        value: zone.failed.label,
+        percent: zone.failed.percent,
+        note: "Share of HTTP 5xx responses observed by Cloudflare across the monitored zone.",
+        tone: zone.failed.percent ? "bad" as const : "good" as const,
       },
       inventory && {
         label: "Account products",
         value: `${inventory[1]} Workers · ${inventory[2]} Pages · ${inventory[3]} KV · ${inventory[4]} R2 · ${inventory[5]} DO · ${inventory[6]} D1 · ${inventory[7]} Queues`,
         percent: null,
-        note: "Live account inventory. Product billing totals are not exposed by the configured read-only credential.",
+        note: "Live account inventory. Product billing totals are not measured.",
         tone: "neutral" as const,
       },
     ].filter(Boolean) as Metric[];
@@ -455,6 +413,17 @@ function productMetrics(service: Service, message: string): Metric[] {
     }];
   }
   return [];
+}
+
+const levelLabels: Record<UsageLevel, string> = {
+  normal: "Normal",
+  high: "High",
+  "very high": "Very high",
+  "limit reached": "Limit reached",
+};
+
+function levelTone(level: UsageLevel): Metric["tone"] {
+  return level === "limit reached" ? "bad" : level === "normal" ? "good" : "watch";
 }
 
 function capacityTone(percent: number): Metric["tone"] {
@@ -537,7 +506,7 @@ function checkScope(service: Service): string {
       return service.check.target === "database"
         ? "Tests database connectivity through a dedicated read-only query. Query errors, timeouts, and rate limits affect this result."
         : service.check.target === "limits"
-          ? "Publishes live database disk, database and pooler connection ceilings, Auth-user count and Realtime subscription count. Plan-based billing allowances require separate management access."
+          ? "Publishes live database disk, database and pooler connection ceilings and Realtime subscription count. Plan-based billing allowances require separate management access."
         : service.check.target === "auth"
           ? "Tests Supabase authentication service readiness; this does not sign in as a user."
           : "Checks database capacity against configured thresholds. Missing capacity evidence is a monitoring failure.";

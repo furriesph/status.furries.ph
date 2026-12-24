@@ -10,10 +10,13 @@ import { PrefetchManager } from "./components/prefetch-manager";
 const prefetchPatterns = ["/"];
 import "./styles.css";
 
+// A local server without a configured API loads no report widget.
+const reportApi = (import.meta.env.VITE_PARTNERS_API_URL?.trim() || (import.meta.env.DEV ? "" : "https://api.furries.ph")).replace(/\/$/u, "");
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: themeHeadScript }} /><script defer data-cfasync="false" data-fph-issue-reporter="" data-site="status" data-api-base="https://api.furries.ph" src="https://api.furries.ph/public/site-reports/widget.js" />
+      <head><script dangerouslySetInnerHTML={{ __html: themeHeadScript }} />{reportApi ? <script defer data-cfasync="false" data-fph-issue-reporter="" data-site="status" data-api-base={reportApi} src={`${reportApi}/public/site-reports/widget.js`} /> : null}
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#FF4522" />

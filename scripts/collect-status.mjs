@@ -106,7 +106,7 @@ try {
 try {
   // Atomic replacement avoids publishing partially written JSON.
   for (const [path, content] of [
-    ["public/status.json", JSON.stringify(snapshot, null, 2) + "\n"],
+    ["public/status.json", JSON.stringify(snapshot) + "\n"],
     ["public/feed.xml", renderFeed(incidents)],
   ]) {
     const destination = fileURLToPath(new URL(path, root));

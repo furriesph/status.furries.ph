@@ -1,0 +1,38 @@
+# The platform API starts monitor.yml every ten minutes. When the API itself is
+# down, nobody starts it, so this schedule looks at the age of the last result.
+# It is a separate file because GitHub switches off a workflow with a schedule
+# after 60 days without activity in the repository. monitor.yml must keep running then.
+name: Start collection when the last check is old
+on:
+  schedule:
+    - cron: "4,19,34,49 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: status-collector-backup
+  cancel-in-progress: true
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Read the last published result
+        id: last
+        shell: bash
+        run: |
+          set -euo pipefail
+          published="$RUNNER_TEMP/status.json"
+          if git fetch --quiet --depth=1 origin status-data; then
+            git show FETCH_HEAD:status.json > "$published" || rm -f "$published"
+          fi
+          node scripts/collection-due.mjs "$published" | tee -a "$GITHUB_OUTPUT"
+      - name: Start collection
+        if: steps.last.outputs.due == 'true'
+        run: gh workflow run monitor.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

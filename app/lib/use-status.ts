@@ -1,21 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { emptySnapshot, parseSnapshot, statusUrl } from "./status";
+import {
+  emptySnapshot,
+  parseSnapshot,
+  statusDownloadUrl,
+  statusUrl,
+} from "./status";
+import { loadSnapshot } from "./status-feed";
 import type { Service } from "./types";
-
-function decodeGitHubContents(value: unknown): string {
-  if (
-    !value ||
-    typeof value !== "object" ||
-    !("encoding" in value) ||
-    !("content" in value) ||
-    value.encoding !== "base64" ||
-    typeof value.content !== "string"
-  )
-    throw new Error("Status feed has an unexpected GitHub response.");
-  const binary = atob(value.content.replace(/\s/g, ""));
-  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-  return new TextDecoder().decode(bytes);
-}
 
 export function useStatus(services: Service[]) {
   const [snapshot, setSnapshot] = useState(emptySnapshot);
@@ -27,34 +18,20 @@ export function useStatus(services: Service[]) {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    const timeout = setTimeout(() => controller.abort(), 12_000);
     setLoading(true);
     try {
-      // The public GitHub raw mirror can retain an older response despite no-store.
-      // Keep one cache key per minute so a manual refresh reaches the latest published snapshot
-      // without increasing collector or Cloudflare-account API traffic.
-      const separator = statusUrl.includes("?") ? "&" : "?";
-      const snapshotUrl = `${statusUrl}${separator}v=${Math.floor(Date.now() / 60_000)}`;
-      const usesGitHubContents = snapshotUrl.startsWith("https://api.github.com/");
-      const response = await fetch(snapshotUrl, {
-        signal: controller.signal,
-        cache: "no-store",
-        credentials: "omit",
-        headers: {
-          Accept: usesGitHubContents
-            ? "application/vnd.github+json"
-            : "application/vnd.github.raw",
-        },
-      });
-      if (!response.ok) throw new Error("Status feed unavailable");
-      const responseText = await response.text();
-      const text = usesGitHubContents
-        ? decodeGitHubContents(JSON.parse(responseText))
-        : responseText;
-      if (text.length > 30_000_000) throw new Error("Status feed too large");
-      const next = parseSnapshot(JSON.parse(text), services);
+      const next = await loadSnapshot(
+        [statusUrl, statusDownloadUrl],
+        (value) => parseSnapshot(value, services),
+        controller.signal,
+      );
       if (request.current === controller) {
-        setSnapshot(next);
+        // The second source can be older than what the page already shows.
+        setSnapshot((shown) =>
+          Date.parse(next.generatedAt ?? "") < Date.parse(shown.generatedAt ?? "")
+            ? shown
+            : next,
+        );
         setError(null);
       }
     } catch {
@@ -63,7 +40,6 @@ export function useStatus(services: Service[]) {
           "Monitoring failure: the latest status could not be loaded. Service health is unknown until fresh checks are available.",
         );
     } finally {
-      clearTimeout(timeout);
       if (request.current === controller) {
         setLoading(false);
         setNow(Date.now());

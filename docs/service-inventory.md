@@ -30,7 +30,7 @@ The 42-entry registry in `config/services.json` is authoritative. All heartbeat 
 | Safety reports & appeals | Community workflows | Reviewed service data reads; protected writes untested (reports) |
 | Registration & ticketing | Community workflows | Reviewed service data reads; protected writes untested (registration) |
 | Payment records & reconciliation | Community workflows | Manual confirmation and reconciliation records (operations) |
-| Hosted external checkout | Community workflows | Explicit lifecycle: no provider configured |
+| Hosted external checkout | Community workflows | Explicit lifecycle |
 | Dealers, groups & event shop | Community workflows | Reviewed service data reads; protected writes untested (dealers) |
 | Social feeds & messaging | Community workflows | Reviewed service data reads; protected writes untested (social-workflows) |
 | Social federation & publishing | Community workflows | Recent operational count/receipt telemetry; idle success not assumed (federation) |
@@ -47,4 +47,4 @@ The 42-entry registry in `config/services.json` is authoritative. All heartbeat 
 | Worker execution health | Infrastructure | Cloudflare account analytics (workers) |
 | API request limits | Infrastructure | Cloudflare account analytics (requests) |
 
-Cloudflare Worker and zone analytics, Supabase checks, platform reads, operational queries and media reads were verified locally. Billing discovery returns HTTP 403; quotas remain unconfigured until verified. Idle delivery/LAN/payment telemetry can remain Unknown despite successful reads; SMS reports its observed device/SIM readiness gap. Production collection and deployment require separate activation.
+Idle delivery, LAN and payment telemetry can remain idle or Unknown despite successful reads.

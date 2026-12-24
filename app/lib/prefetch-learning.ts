@@ -1,10 +1,10 @@
 /**
- * Local-only link prefetch learning for Furries PH apps.
+ * Link prefetch learning for Furries PH apps.
  *
  * Real navigations are stored as route pattern to route pattern counts in
  * localStorage, so the next page can prefetch its most likely links first.
- * Ids, tokens and slugs are reduced to ":id" before anything is stored, and
- * nothing here ever leaves the browser.
+ * Ids, tokens and slugs are reduced to ":id" before anything is stored. This
+ * file sends nothing.
  *
  * This file is copied into each Furries PH app (no shared package). Keep it
  * free of imports and non-erasable TypeScript so Node can run its tests
