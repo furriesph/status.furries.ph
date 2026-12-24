@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Reject browser snapshot observations/history that postdate their containing snapshot, impossible calendar dates and duplicate incident IDs. Scheduled future maintenance and valid leap dates remain supported.
+- Point the default production RSS link at the same retained public `status-data` branch as the JSON download; keep valid explicit mirror overrides.
+
 - Add Sanity shared-asset and document-pool counters from verified plan allowances, plus response-header API rate-window reporting when available.
 - Fix public snapshot delivery so browser clients load the current CORS-enabled `status-data` branch feed instead of treating fresh observations as unavailable.
 - Read the public GitHub Contents payload for live checks, avoiding raw-file CDN responses that can remain stale beyond the monitoring freshness window.
@@ -33,3 +36,5 @@
 Production hosting and scheduled monitoring require separate activation and verification.
 - Render all collected Supabase and Cloudflare resource/rate metrics in the public live-signal panels, including Realtime subscriptions, zone response volume, HTTP 429/5xx rates and product inventory.
 - Load the live status feed from the public raw data branch so browser requests consistently render current observations.
+
+- 2026-10-30 follow-up: browser incident validation now matches canonical lifecycle rules at snapshot time: required resolution, ordered non-future updates, unique services, maintenance bounds, nonempty text and approved fields. Invalid resolved records invalidate the feed instead of silently hiding incidents. Future planned maintenance remains valid. Local parser parity, actual-page recovery fixtures, typecheck, data validation and build verify this; hosted collection remains unverified.

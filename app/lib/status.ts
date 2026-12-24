@@ -51,7 +51,9 @@ export const statusDownloadUrl = publicUrl(
     : import.meta.env.VITE_STATUS_URL,
   "/status.json",
 );
-export const feedUrl = publicUrl(import.meta.env.VITE_FEED_URL, "/feed.xml");
+export const feedUrl = publicUrl(import.meta.env.VITE_FEED_URL, import.meta.env.PROD
+  ? "https://raw.githubusercontent.com/furriesph/status.furries.ph/status-data/feed.xml"
+  : "/feed.xml");
 export const emptySnapshot: Snapshot = {
   schemaVersion: 2,
   generatedAt: null,
@@ -59,8 +61,11 @@ export const emptySnapshot: Snapshot = {
   history: [],
   incidents: [],
 };
-const isDate = (value: unknown): value is string =>
-  typeof value === "string" && Number.isFinite(Date.parse(value));
+const isDate = (value: unknown): value is string => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)
+    || !Number.isFinite(Date.parse(value))) return false;
+  return new Date(value).toISOString() === (value.includes(".") ? value : value.replace("Z", ".000Z"));
+};
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
 export function parseSnapshot(value: unknown, services: Service[]): Snapshot {
@@ -83,10 +88,12 @@ export function parseSnapshot(value: unknown, services: Service[]): Snapshot {
     );
   }
   function incident(v: unknown): v is Incident {
-    return (
+    const snapshotAt = isObject(value) && isDate(value.generatedAt) ? Date.parse(value.generatedAt) : NaN;
+    if (!(
       isObject(v) &&
-      typeof v.id === "string" &&
-      typeof v.title === "string" &&
+      Object.keys(v).every(key => ["id", "title", "status", "impact", "serviceIds", "startedAt", "resolvedAt", "endsAt", "updates"].includes(key)) &&
+      typeof v.id === "string" && v.id.trim().length > 0 &&
+      typeof v.title === "string" && v.title.trim().length > 0 &&
       [
         "investigating",
         "identified",
@@ -97,6 +104,7 @@ export function parseSnapshot(value: unknown, services: Service[]): Snapshot {
       ["operational", "degraded", "outage", "maintenance"].includes(String(v.impact)) &&
       Array.isArray(v.serviceIds) &&
       v.serviceIds.length > 0 &&
+      new Set(v.serviceIds).size === v.serviceIds.length &&
       v.serviceIds.every((id) => typeof id === "string" && ids.has(id)) &&
       isDate(v.startedAt) &&
       (v.resolvedAt === undefined || isDate(v.resolvedAt)) &&
@@ -106,10 +114,29 @@ export function parseSnapshot(value: unknown, services: Service[]): Snapshot {
       v.updates.every(
         (update) =>
           isObject(update) &&
+          Object.keys(update).every(key => ["at", "message"].includes(key)) &&
           isDate(update.at) &&
-          typeof update.message === "string",
+          typeof update.message === "string" && update.message.trim().length > 0,
       )
-    );
+    )) return false;
+    if (!Number.isFinite(snapshotAt)) return false;
+    const startedAt = Date.parse(v.startedAt);
+    if (v.status !== "scheduled" && startedAt > snapshotAt) return false;
+    if (v.status === "resolved" && !isDate(v.resolvedAt)) return false;
+    if (v.resolvedAt !== undefined && (v.status !== "resolved"
+      || Date.parse(v.resolvedAt as string) < startedAt
+      || Date.parse(v.resolvedAt as string) > snapshotAt)) return false;
+    if (v.endsAt !== undefined && Date.parse(v.endsAt as string) <= startedAt) return false;
+    if (v.status === "scheduled" && (v.impact !== "maintenance" || !isDate(v.endsAt))) return false;
+    let previous = 0;
+    for (const update of v.updates as Incident["updates"]) {
+      const stamp = Date.parse(update.at);
+      if (stamp <= previous || stamp > snapshotAt
+        || (v.status !== "scheduled" && stamp < startedAt)
+        || (v.resolvedAt !== undefined && stamp > Date.parse(v.resolvedAt as string))) return false;
+      previous = stamp;
+    }
+    return true;
   }
   function daily(v: unknown): v is DailyHistory {
     return (
@@ -137,14 +164,17 @@ export function parseSnapshot(value: unknown, services: Service[]): Snapshot {
     !(value.generatedAt === null || isDate(value.generatedAt)) ||
     !Array.isArray(value.observations) ||
     !value.observations.every(observation) ||
+    (value.generatedAt !== null && value.observations.some(o => Date.parse(o.checkedAt) > Date.parse(value.generatedAt as string))) ||
     !Array.isArray(value.history) ||
     !value.history.every(daily) ||
+    value.history.some(day => value.generatedAt === null || day.date > (value.generatedAt as string).slice(0, 10)) ||
     !Array.isArray(value.incidents) ||
     !value.incidents.every(incident) ||
     new Set(value.observations.map((o) => o.serviceId)).size !==
       value.observations.length ||
     new Set(value.history.map((o) => `${o.serviceId}:${o.date}`)).size !==
-      value.history.length
+      value.history.length ||
+    new Set(value.incidents.map(incident => incident.id)).size !== value.incidents.length
   )
     throw new Error("The status feed is invalid.");
   return value as unknown as Snapshot;
