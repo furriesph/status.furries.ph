@@ -140,6 +140,22 @@ test("provider incident history resolves only after a successful absence", () =>
   }], resolvedAt);
   assert.equal(retained[0].status, "identified");
 });
+test("provider incident titles use plain hyphens, new and stored", () => {
+  const at = "2026-12-02T01:00:00.000Z";
+  const [fresh] = providerIncidents(
+    service,
+    { incidents: [{ id: "a1", name: "Dallas\u2013Fort Worth \u2014 slow", status: "identified", impact: "minor", started_at: at }] },
+    at,
+  );
+  assert.equal(fresh.title, "Supabase provider incident: Dallas-Fort Worth - slow");
+  const [stored] = reconcileProviderIncidents(
+    [{ ...fresh, title: "Supabase provider incident: API \u2013 Delayed", status: "resolved", resolvedAt: at }],
+    [],
+    at,
+  );
+  assert.equal(stored.title, "Supabase provider incident: API - Delayed");
+  assert.equal(stored.status, "resolved");
+});
 test("resolved provider incidents leave the snapshot after 90 days, active ones stay", () => {
   const nowIso = "2026-12-22T00:00:00.000Z";
   const incident = (id, status, startedAt, resolvedAt) => ({

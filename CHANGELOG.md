@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show "Page not found" with a link to the status page at an unknown address, instead of the message about a monitoring failure.
+- Write provider incident titles with plain hyphens, also the ones already stored.
 - Show the use of the daily Cloudflare allowances as a level: normal, high, very high or limit reached.
 - Show recent Worker failures and zone HTTP 429 and 5xx responses as a share of the traffic. The total number of responses is no longer shown.
 - Start collection without the platform API when the last result is 14 minutes old or older, so the page also reports an outage of the API itself.
