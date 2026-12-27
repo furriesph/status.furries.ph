@@ -25,9 +25,12 @@ const incidentStatus = new Set([
   "scheduled",
 ]);
 
+// Public text on this site uses plain hyphens, also in names a provider wrote.
+const plainHyphens = (text) => text.replace(/[\u2013\u2014]/g, "-");
+
 function publicText(value, fallback) {
   if (typeof value !== "string") return fallback;
-  const text = value.replace(/[\u0000-\u001F\u007F]/g, " ").trim();
+  const text = plainHyphens(value).replace(/[\u0000-\u001F\u007F]/g, " ").trim();
   return text && text.length <= 180 ? text : fallback;
 }
 
@@ -106,7 +109,9 @@ export function reconcileProviderIncidents(previous, syncs, nowIso) {
   );
   const output = [];
   const oldest = Date.parse(nowIso) - PROVIDER_HISTORY_MS;
-  for (const incident of previous.filter(isGeneratedProviderIncident)) {
+  for (const stored of previous.filter(isGeneratedProviderIncident)) {
+    // A resolved record is no longer in the feed, so its stored title is corrected here.
+    const incident = { ...stored, title: plainHyphens(stored.title) };
     const replacement = current.get(incident.id);
     if (replacement) {
       output.push(replacement);

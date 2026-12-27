@@ -1,4 +1,4 @@
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteError } from "react-router";
 import { ExternalLink } from "lucide-react";
 import { statusDownloadUrl } from "./lib/status";
 import { themeHeadScript } from "./lib/theme";
@@ -77,6 +77,17 @@ export function HydrateFallback() {
   );
 }
 export function ErrorBoundary() {
+  const error = useRouteError();
+  if (isRouteErrorResponse(error) && error.status === 404) {
+    return (
+      <main id="main" className="shell">
+        <title>Page not found - Furries PH Platform status</title>
+        <h1>Page not found</h1>
+        <p>There is no page at this address. The status of all services is on the start page.</p>
+        <a href="/">Go to the platform status</a>
+      </main>
+    );
+  }
   return (
     <main id="main" className="shell">
       <h1>Status page unavailable</h1>
