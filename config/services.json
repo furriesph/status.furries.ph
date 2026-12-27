@@ -144,11 +144,13 @@
     "id": "admin-portal",
     "name": "Administration portal",
     "group": "Public services",
-    "description": "Planned administration entry point. The sibling repository is scaffolded; the endpoint may not yet be deployed.",
+    "description": "Staff administration workspace.",
     "url": "https://admin.furries.ph/",
     "check": {
-      "kind": "lifecycle",
-      "reason": "Not launched: the administration portal is a prelaunch scaffold."
+      "kind": "http",
+      "url": "https://admin.furries.ph/",
+      "expectedStatus": 200,
+      "contains": "furries"
     }
   },
   {

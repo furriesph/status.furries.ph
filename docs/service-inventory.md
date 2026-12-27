@@ -15,7 +15,7 @@ The 42-entry registry in `config/services.json` is authoritative. All heartbeat 
 | Platform waitlist | Public services | Public HTTP and content assertion |
 | Signals | Public services | Public HTTP and content assertion |
 | Platform API | Infrastructure | Public HTTP and content assertion |
-| Administration portal | Public services | Explicit lifecycle |
+| Administration portal | Public services | Public HTTP and content assertion |
 | Authentication & account security | Infrastructure | Supabase project (auth) |
 | Operational database | Infrastructure | Supabase project (database) |
 | Media & file delivery | Infrastructure | Public API media proxy image payload |
