@@ -64,7 +64,7 @@ test("actual registry dispatch covers every adapter and keeps missing evidence u
   assert.equal(observations.length, services.length);
   assert.ok(observations.some((o) => o.status === "unknown"));
   assert.equal(
-    observations.find((o) => o.serviceId === "admin-portal").status,
+    observations.find((o) => o.serviceId === "external-checkout").status,
     "not_launched",
   );
   for (const id of [
