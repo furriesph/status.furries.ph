@@ -37,8 +37,8 @@ function database(respond = () => Response.json(summaryBody())) {
     },
   };
 }
-test("the registry still routes 8 operations and 12 platform services through the summary", () => {
-  assert.equal(services.filter((s) => s.check.kind === "operations").length, 8);
+test("the registry still routes 7 operations and 12 platform services through the summary", () => {
+  assert.equal(services.filter((s) => s.check.kind === "operations").length, 7);
   assert.equal(services.filter((s) => s.check.kind === "platform").length, 12);
 });
 test("one collector run sends one summary request and no per-table database reads", async () => {
@@ -77,7 +77,7 @@ test("a statement timeout on the shared summary never marks a summary-backed ser
     assert.equal(observation.evidence, "monitoring-gap", observation.serviceId);
   }
 });
-test("a missing summary function shows the 20 summary-backed services as Unknown", async () => {
+test("a missing summary function shows the 19 summary-backed services as Unknown", async () => {
   const db = database(() =>
     Response.json({ code: "PGRST202", message: "PRIVATE" }, { status: 404 }),
   );
@@ -85,7 +85,7 @@ test("a missing summary function shows the 20 summary-backed services as Unknown
     env,
     fetchImpl: db.fetchImpl,
   });
-  assert.equal(observations.length, 20);
+  assert.equal(observations.length, 19);
   for (const observation of observations) {
     assert.equal(observation.status, "unknown", observation.serviceId);
     assert.ok(!JSON.stringify(observation).includes("PRIVATE"));
