@@ -4,7 +4,7 @@
 
 # Progress
 
-## 2026-12-31 - Short links coverage (TASK006)
+## 2026-12-31 - Short links coverage (TASK007)
 
 - `links.furries.ph` has its own check (`scripts/probes/links.mjs`). The registry has 44 components. The documented count of 42 had missed the Sanity media pools entry.
 

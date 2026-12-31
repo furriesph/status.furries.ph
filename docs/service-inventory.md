@@ -40,7 +40,7 @@ The 44-entry registry in `config/services.json` is authoritative. All heartbeat 
 | Email delivery | Communications | Recent operational count/receipt telemetry; idle success not assumed (email) |
 | Discord delivery | Communications | Discord bot readiness and delivery receipts (operations) |
 | Telegram delivery | Communications | Telegram bot readiness and delivery receipts (operations) |
-| SMS delivery | Communications | Recent operational count/receipt telemetry; idle success not assumed (sms) |
+| SMS delivery | Communications | Explicit lifecycle |
 | Background jobs & webhooks | Infrastructure | Recent operational count/receipt telemetry; idle success not assumed (jobs) |
 | Supabase provider | Infrastructure | Shared provider incident feed |
 | Cloudflare provider | Infrastructure | Shared provider incident feed |

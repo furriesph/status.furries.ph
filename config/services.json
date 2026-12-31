@@ -420,10 +420,9 @@
     "group": "Communications",
     "description": "Gateway readiness, consent, SIM availability and delivery receipts.",
     "check": {
-      "kind": "operations",
-      "target": "sms"
-    },
-    "dependencies": ["api", "database"]
+      "kind": "lifecycle",
+      "reason": "Not launched: no SMS gateway phone is set up for the platform."
+    }
   },
   {
     "id": "jobs",

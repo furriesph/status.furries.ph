@@ -1,4 +1,4 @@
-# TASK006 - Short links on the status page
+# TASK007 - Short links on the status page
 
 **Status:** In review
 **Created:** 2026-12-31
