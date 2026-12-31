@@ -8,6 +8,11 @@
 
 - `links.furries.ph` has its own check (`scripts/probes/links.mjs`). The registry has 44 components. The documented count of 42 had missed the Sanity media pools entry.
 
+## 2026-12-31 - Reliable backup start (TASK006)
+
+- GitHub ran `monitor-backup.yml` 27 times in 6.5 days instead of about 627 times. The `status-backup` Worker in `backup-worker/` now holds that job; the workflow stays as a last resort.
+- Repository work only. The Worker is not deployed.
+
 ## 2026-12-17 - One aggregate database read per run (TASK005)
 
 - Operations and platform probes share one `status_operations_summary` request per run. Supabase requests per run fall from about 64 to 5. Published services, rules and messages are unchanged (31,500 differential comparisons, 0 differences).
