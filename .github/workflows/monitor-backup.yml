@@ -1,5 +1,6 @@
-# The platform API starts monitor.yml every ten minutes. When the API itself is
-# down, nobody starts it, so this schedule looks at the age of the last result.
+# Last resort. The platform API starts monitor.yml every ten minutes, and the Worker in
+# backup-worker/ starts it when the API does not. This schedule covers a failure of both.
+# GitHub runs it hours apart, not every 15 minutes, so nothing may depend on it alone.
 # It is a separate file because GitHub switches off a workflow with a schedule
 # after 60 days without activity in the repository. monitor.yml must keep running then.
 name: Start collection when the last check is old
