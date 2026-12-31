@@ -5,7 +5,7 @@
 The repository is prepared for operation; local source and a successful build do not prove production activation. At initial setup there is no configured Git remote.
 
 1. Create or choose the public GitHub repository, configure the remote and publish the reviewed source.
-2. Enable GitHub Actions and review the monitoring workflow. It publishes data to `status-data` and reads the settings listed below. The platform API starts it every ten minutes. When the API is down, `monitor-backup.yml` starts it: every 15 minutes it reads the last published result and starts the collector when that is 14 minutes old or older. It needs no secrets. Exclude the `status-data` branch from preview builds in the Cloudflare Pages project; data commits also start with `[CF-Pages-Skip]`, because that branch holds no website.
+2. Enable GitHub Actions and review the monitoring workflow. It publishes data to `status-data` and reads the settings listed below. The platform API starts it every ten minutes. When the API is down, the backup Worker in `backup-worker/` starts it: every 5 minutes it reads the last published result and starts the collector when that is 14 minutes old or older. See [Backup start](#backup-start). Exclude the `status-data` branch from preview builds in the Cloudflare Pages project; data commits also start with `[CF-Pages-Skip]`, because that branch holds no website.
 3. Create the Cloudflare Pages project for the static SPA. Build with `pnpm build`; serve `build/client`. The production site reads GitHub's public Contents response for the `status-data` branch with a minute-scoped cache key, then decodes its Base64 payload locally. It needs no browser token and avoids stale raw-file copies. When GitHub limits or refuses that request, the page reads the raw file instead; the 30-minute freshness check still applies. The site redirects `/feed.xml` and `/status.json` to the published files on `status-data`. Set `VITE_FEED_URL` only if a different public RSS mirror is needed. Confirm SPA fallback routing.
 4. Trigger the monitoring workflow manually and inspect collection and history persistence. Deploy the frontend separately through Pages. Then inspect the next scheduled run; Actions queueing and raw-file CDN caching can add latency.
 5. Open the deployed site, verify current observation timestamps, inspect a service detail and the public JSON output, and check refresh on a nested route if applicable. Verify desktop and mobile layouts.
@@ -54,7 +54,7 @@ Published records use valid existing service IDs, UTC timestamps, timestamped pu
 
 ## Investigate stale data or failed deployment
 
-- Check the last successful Actions run and whether the platform API still starts the workflow. When the API does not, the workflow "Start collection when the last check is old" must. GitHub switches this schedule off after 60 days without activity in the repository; switch it on again on the Actions page. GitHub can start a schedule late or skip a start at busy times. The workflow installs no packages, so every script it runs must work with Node alone.
+- Check the last successful Actions run and whether the platform API still starts the workflow. When the API does not, the `status-backup` Worker must: open its Cron Events in the Cloudflare dashboard. A failed run names the step that GitHub refused. The workflow "Start collection when the last check is old" is only a last resort, because GitHub starts it hours apart; GitHub also switches its schedule off after 60 days without activity in the repository. The workflow installs no packages, so every script it runs must work with Node alone.
 - Check repository write permissions and history persistence steps. Preserve existing history when repairing the pipeline.
 - Check the collector's exit state, DNS/network access and endpoint errors. Do not overwrite failures with synthetic successes.
 - Check the configured public data URLs, branch visibility and CDN caching. If the frontend itself failed to publish, inspect Pages build/deploy logs without copying secrets into issues.
@@ -62,6 +62,43 @@ Published records use valid existing service IDs, UTC timestamps, timestamped pu
 - Rerun after fixing the cause and verify fresh public output. Retain gaps honestly.
 
 If collection cannot be restored immediately, the Unknown monitoring-gap presentation must remain visible. Publish an incident for the monitoring problem where appropriate.
+
+## Backup start
+
+Three things can start the collector, `monitor.yml`:
+
+| Start | Interval | Works when |
+| --- | --- | --- |
+| Platform API | 10 minutes | The API runs its schedule |
+| `status-backup` Worker (`backup-worker/`) | Looks every 5 minutes, starts when the last result is 14 minutes old | The API is down. It shares no code, database or credential with the API |
+| `monitor-backup.yml` | Set to 15 minutes; GitHub ran it 3.5 to 10.4 hours apart from 24 to 31 December 2026 | Both of the above are down, for example when Cloudflare is |
+
+When the API stops, the next result is published about 20 minutes after the last one at the latest, and then every 15 minutes. The page marks results as stale after 30 minutes, so it shows the API outage before that.
+
+The Worker signs in to GitHub on every run, also when nothing is due. A credential problem therefore shows as failed Cron Events before an outage, not during one.
+
+### Set up or change the Worker
+
+Only with authorization to add cloud resources. The Worker needs a GitHub App of its own, not the one the platform API uses, so that one revoked key cannot stop both starts. The app settings are documented privately for operators.
+
+GitHub supplies the key in a format that the Worker cannot read. Convert it first, and keep both files outside the repository:
+
+```sh
+openssl pkcs8 -topk8 -nocrypt -in downloaded-key.pem -out worker-key.pem
+```
+
+Run from the repository root. The first command asks to create the Worker:
+
+```sh
+pnpm dlx wrangler@4 secret put GITHUB_APP_ID --config backup-worker/wrangler.jsonc
+pnpm dlx wrangler@4 secret put GITHUB_APP_INSTALLATION_ID --config backup-worker/wrangler.jsonc
+pnpm dlx wrangler@4 secret put GITHUB_APP_PRIVATE_KEY --config backup-worker/wrangler.jsonc < worker-key.pem
+pnpm dlx wrangler@4 deploy --config backup-worker/wrangler.jsonc
+```
+
+Delete both key files afterwards. Then check that the Cron Events of `status-backup` succeed; a new schedule can take 15 minutes to begin. A change to `backup-worker/` or `scripts/collection-age.mjs` reaches the Worker only with a new `deploy`.
+
+To test the start itself, stop the API's status schedule for 30 minutes at a quiet time, with authorization, and check that the published time still advances.
 
 ## Rollback and verification
 

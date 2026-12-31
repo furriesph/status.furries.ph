@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a Cloudflare Worker that starts collection when the last result is 14 minutes old or older, because GitHub ran the backup schedule hours apart. The GitHub schedule stays as a last resort. The Worker must be set up and deployed separately.
 - Show "Page not found" with a link to the status page at an unknown address, instead of the message about a monitoring failure.
 - Write provider incident titles with plain hyphens, also the ones already stored.
 - Show the use of the daily Cloudflare allowances as a level: normal, high, very high or limit reached.

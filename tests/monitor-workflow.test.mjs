@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DUE_AFTER_MINUTES, collectionDue } from "../scripts/collection-due.mjs";
+import { DUE_AFTER_MINUTES, collectionDue } from "../scripts/collection-age.mjs";
 
 const workflow = await readFile(
   new URL("../.github/workflows/monitor.yml", import.meta.url),
@@ -63,7 +63,7 @@ test("the backup start runs only when the last result is old, missing or unreada
   const published = (minutes) => JSON.stringify({ generatedAt: new Date(now - minutes * 60_000).toISOString() });
   // Normal operation: every 10 minutes, with some waiting time at GitHub.
   for (const minutes of [0, 5, 10, 12, 13.9, -1]) assert.equal(collectionDue(published(minutes), now), false, `${minutes} minutes`);
-  // The backup looks every 15 minutes, so one missed look still leaves the page below its 30 minutes.
+  // The backup Worker looks every 5 minutes, so missed looks still leave the page below its 30 minutes.
   for (const minutes of [14, 15, 30, 5000, -60]) assert.equal(collectionDue(published(minutes), now), true, `${minutes} minutes`);
   for (const text of ["", "{", "null", "[]", "{}", '{"generatedAt":null}', '{"generatedAt":"soon"}']) assert.equal(collectionDue(text, now), true, text);
   assert.ok(DUE_AFTER_MINUTES < 15);
