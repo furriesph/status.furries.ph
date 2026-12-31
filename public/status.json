@@ -83,6 +83,14 @@
       "evidence": "direct"
     },
     {
+      "serviceId": "links",
+      "status": "unknown",
+      "checkedAt": "2026-09-12T21:58:43.389Z",
+      "latencyMs": null,
+      "message": "Short links were not checked yet when this snapshot was made.",
+      "evidence": "monitoring-gap"
+    },
+    {
       "serviceId": "api",
       "status": "operational",
       "checkedAt": "2026-09-12T21:58:43.389Z",

@@ -26,6 +26,8 @@ An HTTP result establishes only the configured URL's expected response at the re
 
 Data is stale after 30 minutes. Treat stale or missing observations as Unknown monitoring gaps and investigate collection/deployment before interpreting old green results. The 30-day history contains recorded samples only. A sample availability percentage is not continuous uptime: missed runs and sparse evidence limit what it establishes.
 
+The short links check looks up `/status-check/never-made`, a link that does not exist, and expects HTTP 404 with the "This short link does not work" page. Do not create a link at that address. If that page is reworded, change `scripts/probes/links.mjs` with it.
+
 ## Collect and validate locally
 
 ```sh

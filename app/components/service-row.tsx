@@ -502,6 +502,8 @@ function checkScope(service: Service): string {
       return "Downloads an existing public image through the platform proxy and verifies its format. Uploads and protected files are not exercised.";
     case "cms":
       return "Validates the expected signed-out redirect without following it, then independently checks the Sanity shell. Authenticated editing and SSO are not exercised.";
+    case "links":
+      return "Looks up a short link that does not exist and expects the page that says so. Creating links and opening a real link are not exercised.";
     case "supabase":
       return service.check.target === "database"
         ? "Tests database connectivity through a dedicated read-only query. Query errors, timeouts, and rate limits affect this result."
