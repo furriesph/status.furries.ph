@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add short links (`links.furries.ph`) to the status page. The check looks up a link that does not exist and expects the page that says so.
 - Show "Page not found" with a link to the status page at an unknown address, instead of the message about a monitoring failure.
 - Write provider incident titles with plain hyphens, also the ones already stored.
 - Show the use of the daily Cloudflare allowances as a level: normal, high, very high or limit reached.

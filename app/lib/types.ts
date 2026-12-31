@@ -19,6 +19,7 @@ export interface Service {
     | { kind: "sanity"; target: "media-pools" }
     | { kind: "media"; url: string }
     | { kind: "cms" }
+    | { kind: "links" }
     | { kind: "platform" | "operations"; target: string }
     | {
         kind: "provider";

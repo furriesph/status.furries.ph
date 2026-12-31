@@ -4,6 +4,10 @@
 
 # Progress
 
+## 2026-12-31 - Short links coverage (TASK006)
+
+- `links.furries.ph` has its own check (`scripts/probes/links.mjs`). The registry has 44 components. The documented count of 42 had missed the Sanity media pools entry.
+
 ## 2026-12-17 - One aggregate database read per run (TASK005)
 
 - Operations and platform probes share one `status_operations_summary` request per run. Supabase requests per run fall from about 64 to 5. Published services, rules and messages are unchanged (31,500 differential comparisons, 0 differences).

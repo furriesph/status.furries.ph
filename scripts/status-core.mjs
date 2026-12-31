@@ -78,7 +78,7 @@ export function validateServices(services) {
           s.check.expectedStatus > 299)
       )
         fail("Expected HTTP status must be successful");
-    } else if (s.check?.kind === "cms") {
+    } else if (s.check?.kind === "cms" || s.check?.kind === "links") {
       keys(s.check, ["kind"]);
     } else if (s.check?.kind === "platform" || s.check?.kind === "operations") {
       keys(s.check, ["kind", "target"]);
@@ -386,6 +386,8 @@ export async function probe(
   };
   if (service.check.kind === "cms")
     return (await import("./probes/cms.mjs")).probeCms(service, options);
+  if (service.check.kind === "links")
+    return (await import("./probes/links.mjs")).probeLinks(service, options);
   if (service.check.kind === "platform")
     return (await import("./probes/platform.mjs")).probePlatform(
       service,

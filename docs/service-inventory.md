@@ -1,6 +1,6 @@
 # Platform coverage
 
-The 42-entry registry in `config/services.json` is authoritative. All heartbeat placeholders have been replaced by real platform, operational or media probes. Genuinely unavailable, stale or insufficient evidence is Unknown; observed errors/readiness failures may be degraded or outage. A successful read does not prove protected actions, writes, checkout or delivery. Healthy dependencies do not certify workflows.
+The 44-entry registry in `config/services.json` is authoritative. All heartbeat placeholders have been replaced by real platform, operational or media probes. Genuinely unavailable, stale or insufficient evidence is Unknown; observed errors/readiness failures may be degraded or outage. A successful read does not prove protected actions, writes, checkout or delivery. Healthy dependencies do not certify workflows.
 
 | Component | Group | Check |
 | --- | --- | --- |
@@ -14,11 +14,13 @@ The 42-entry registry in `config/services.json` is authoritative. All heartbeat 
 | Content studio | Public services | Expected signed-out redirect and independent Sanity shell assertion |
 | Platform waitlist | Public services | Public HTTP and content assertion |
 | Signals | Public services | Public HTTP and content assertion |
+| Short links | Public services | Lookup of a link that does not exist, with the expected "does not work" page |
 | Platform API | Infrastructure | Public HTTP and content assertion |
 | Administration portal | Public services | Public HTTP and content assertion |
 | Authentication & account security | Infrastructure | Supabase project (auth) |
 | Operational database | Infrastructure | Supabase project (database) |
 | Media & file delivery | Infrastructure | Public API media proxy image payload |
+| Sanity media pools | Infrastructure | Aggregate Content Lake asset and document counts |
 | Platform administration | Operations | Reviewed service data reads; protected writes untested (admin) |
 | Event management (EMS) | Operations | Reviewed service data reads; protected writes untested (ems) |
 | Event planning (EPS) | Operations | Reviewed service data reads; protected writes untested (eps) |

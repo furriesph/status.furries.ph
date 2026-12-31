@@ -127,6 +127,17 @@
     }
   },
   {
+    "id": "links",
+    "name": "Short links",
+    "group": "Public services",
+    "description": "Short addresses that lead to event registration pages.",
+    "url": "https://links.furries.ph/",
+    "check": {
+      "kind": "links"
+    },
+    "dependencies": ["cloudflare-provider"]
+  },
+  {
     "id": "api",
     "name": "Platform API",
     "group": "Infrastructure",
