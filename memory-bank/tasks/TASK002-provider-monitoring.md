@@ -110,3 +110,6 @@ The browser feed now uses the CORS-enabled public raw branch URL. The attempted 
 GitHub's raw branch CDN can retain an old object past the collector freshness window even when the browser changes its cache key. The browser now reads the public GitHub Contents response and decodes the current Base64 payload locally. This keeps the ten-minute browser refresh rate while avoiding browser credentials, collector traffic and stale raw-file mirrors.
 
 The Contents request must use GitHub's JSON media type. The raw media type bypasses the response envelope and is incompatible with the Base64 decoder; the fetch selects the correct media type from the configured public endpoint.
+
+### SMS lifecycle entry — 2026-12-31
+SMS delivery is now an explicit Not launched entry, because no gateway phone is set up. The `sms` operations probe and its tests stay in the collector. To restore the check when a gateway phone is live, set the entry back to `kind: "operations"`, `target: "sms"` with the `api` and `database` dependencies.
