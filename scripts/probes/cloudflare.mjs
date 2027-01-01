@@ -719,8 +719,8 @@ export async function probeCloudflare(
     return result(
       // The status is "operational".
       "operational",
-      // Says that usage is below the warning levels, lists the facts, and notes that the figures are estimates.
-      `Account request usage is below configured warning levels. ${details.join(" ")} Analytics are sampled estimates, not billing totals.`,
+      // Says that usage is below the warning levels only if there is a daily limit to compare with. Then lists the facts and notes that the figures are estimates.
+      `${daily ? "Account request usage is below configured warning levels. " : ""}${details.join(" ")} Analytics are sampled estimates, not billing totals.`,
     );
   // Runs if a main request failed.
   } catch (error) {

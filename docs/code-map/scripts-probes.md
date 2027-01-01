@@ -132,13 +132,13 @@ Checks the health of Supabase, the company that hosts the shared Furries PH data
 - **Function** `serverKey()` ([line 94](../../scripts/probes/supabase.mjs#L94)): Each server has its own connection budget; never average saturation away. Works out which server a measurement belongs to.
 - **Function** `labelsKey()` ([line 129](../../scripts/probes/supabase.mjs#L129)): Turns all of a measurement's details into one label, so that two measurements of the same disk can be matched.
 - **Function** `metricTotal()` ([line 202](../../scripts/probes/supabase.mjs#L202)): Adds up every measurement with a given name.
-- **Function** `managementProjectRef()` ([line 225](../../scripts/probes/supabase.mjs#L225)): Finds the project's ID on Supabase.
-- **Function** `managementUsage()` ([line 233](../../scripts/probes/supabase.mjs#L233)): Adds up how many requests Supabase handled recently. It gives nothing back if the figures look wrong.
-- **Function** `createSupabaseMetricsLoader()` ([line 271](../../scripts/probes/supabase.mjs#L271)): { failed: true, elapsedMs } for a network error, timeout or oversized body. The caller validates the origin and key before the first call. Prepares a shared way to fetch Supabase's measurements, so that two checks can use one fetch in the same run.
-- **Function** `load()` ([line 285](../../scripts/probes/supabase.mjs#L285)): Does the actual fetching.
-- **Function** `probeSupabase()` ([line 338](../../scripts/probes/supabase.mjs#L338)): Runs one Supabase check and gives back a result for the status page: the status, a short message and the time taken.
-- **Function** `result()` ([line 365](../../scripts/probes/supabase.mjs#L365)): Builds a result in the form that the status page expects.
-- **Function** `gap()` ([line 385](../../scripts/probes/supabase.mjs#L385)): Builds a result for "we could not check this", which is shown as unknown and not as a failure.
-- **Function** `management()` ([line 458](../../scripts/probes/supabase.mjs#L458)): Asks Supabase's management service, which has figures about the whole project.
-- **Call** `GET https://api.supabase.com/v1/projects/{projectRef}{path}` ([line 466](../../scripts/probes/supabase.mjs#L466)): Sends the request.
-- **Function** `formatBytes()` ([line 573](../../scripts/probes/supabase.mjs#L573)): Turns a size into readable units.
+- **Function** `managementProjectRef()` ([line 228](../../scripts/probes/supabase.mjs#L228)): Finds the project's ID on Supabase.
+- **Function** `managementUsage()` ([line 236](../../scripts/probes/supabase.mjs#L236)): Adds up how many requests Supabase handled recently. It gives nothing back if the figures look wrong.
+- **Function** `createSupabaseMetricsLoader()` ([line 274](../../scripts/probes/supabase.mjs#L274)): { failed: true, elapsedMs } for a network error, timeout or oversized body. The caller validates the origin and key before the first call. Prepares a shared way to fetch Supabase's measurements, so that two checks can use one fetch in the same run.
+- **Function** `load()` ([line 288](../../scripts/probes/supabase.mjs#L288)): Does the actual fetching.
+- **Function** `probeSupabase()` ([line 341](../../scripts/probes/supabase.mjs#L341)): Runs one Supabase check and gives back a result for the status page: the status, a short message and the time taken.
+- **Function** `result()` ([line 368](../../scripts/probes/supabase.mjs#L368)): Builds a result in the form that the status page expects.
+- **Function** `gap()` ([line 388](../../scripts/probes/supabase.mjs#L388)): Builds a result for "we could not check this", which is shown as unknown and not as a failure.
+- **Function** `management()` ([line 461](../../scripts/probes/supabase.mjs#L461)): Asks Supabase's management service, which has figures about the whole project.
+- **Call** `GET https://api.supabase.com/v1/projects/{projectRef}{path}` ([line 469](../../scripts/probes/supabase.mjs#L469)): Sends the request.
+- **Function** `formatBytes()` ([line 576](../../scripts/probes/supabase.mjs#L576)): Turns a size into readable units.

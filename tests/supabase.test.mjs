@@ -177,6 +177,19 @@ test("capacity detects connection and disk saturation and missing metrics", asyn
     // Checks that each is reported as a failure to measure.
     assert.equal((await probe("capacity", body)).evidence, "monitoring-gap");
 });
+// Checks that a measurement that Supabase did not send is named as missing and never shown as zero.
+test("product limits never publish a missing measurement as zero", async () => {
+  // Runs the limits check with the ordinary report, which has no live subscriptions and no shared connections in it.
+  const result = await probe("limits", metrics());
+  // Checks that the rest is still reported as working.
+  assert.equal(result.status, "operational");
+  // Checks that the message says that the live subscriptions are missing.
+  assert.match(result.message, /active Realtime subscriptions not reported/);
+  // Checks that the message says that the shared connections are missing.
+  assert.match(result.message, /pooler client connections not reported/);
+  // Checks that no made-up zero is in the message.
+  assert.doesNotMatch(result.message, /\b0 active Realtime|0 \/ 0/);
+});
 // Checks that the limits result shows real use and does not make up what the paid plan allows.
 test("product limits publish live product capacity without inventing billing allowances", async () => {
   // Runs the limits check with the longer report.

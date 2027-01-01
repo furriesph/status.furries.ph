@@ -28,6 +28,8 @@ export {
   monitoringGap,
   // The rule for how long a result stays current.
   observationStaleMs,
+  // The rule that picks one status for the whole platform.
+  overallStatus,
   // The rule that picks a service's status.
   serviceStatus,
   // The ranking from best to worst.

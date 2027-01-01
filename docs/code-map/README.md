@@ -12,10 +12,10 @@ Each entry links to its line. The words come from the comments in the code. Upda
 | Part of the code | Files | Functions | Pages and addresses | Calls |
 | --- | --- | --- | --- | --- |
 | [.github](github.md) | 3 | 0 | 0 | 0 |
-| [app](app.md) | 16 | 91 | 1 | 0 |
+| [app](app.md) | 16 | 92 | 1 | 0 |
 | [backup-worker](backup-worker.md) | 2 | 7 | 0 | 2 |
 | [public](public.md) | 4 | 0 | 0 | 0 |
 | [scripts](scripts.md) | 8 | 30 | 0 | 0 |
 | [scripts/probes](scripts-probes.md) | 12 | 77 | 0 | 5 |
-| [tests](tests.md) | 21 | 56 | 0 | 0 |
+| [tests](tests.md) | 22 | 56 | 0 | 0 |
 | [Files at the top of the repository](top-level-files.md) | 8 | 0 | 0 | 0 |
