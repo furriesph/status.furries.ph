@@ -1,39 +1,75 @@
+# A safety net for the status page: it starts the service checks if they have not run recently.
+# The platform's backend normally starts the checks, so this matters only when that and the other backup have both failed.
+
 # Last resort. The platform API starts monitor.yml every ten minutes, and the Worker in
 # backup-worker/ starts it when the API does not. This schedule covers a failure of both.
 # GitHub runs it hours apart, not every 15 minutes, so nothing may depend on it alone.
 # It is a separate file because GitHub switches off a workflow with a schedule
 # after 60 days without activity in the repository. monitor.yml must keep running then.
+# The name shown in GitHub's list of automatic jobs.
 name: Start collection when the last check is old
+# Lists what starts this job.
 on:
+  # Starts it at set times.
+  # Asks for four starts an hour, at 4, 19, 34 and 49 minutes past. GitHub may run it much later.
+  # Also lets a person start it by hand.
+  # Limits what this job may do.
+  # Lets it read the code but not change it.
+  # Lets it start other automatic jobs.
   schedule:
     - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
   actions: write
+# Controls what happens when two copies would run together.
 concurrency:
+  # Puts all copies of this job in one group.
   group: status-collector-backup
+  # Stops an older copy when a newer one starts.
   cancel-in-progress: true
+# Lists the work to do.
 jobs:
+  # One job, which starts the checks if needed.
   start:
+    # Runs on a temporary Linux computer supplied by GitHub.
     runs-on: ubuntu-latest
+    # Stops the job if it takes more than five minutes.
     timeout-minutes: 5
+    # The steps, done in order.
     steps:
+      # Fetches a copy of the code.
       - uses: actions/checkout@v4
+        # Gives that step its settings.
         with:
+          # Uses the main version of the code.
           ref: main
+      # The step that finds out how old the last results are.
       - name: Read the last published result
+        # Gives the step a short name, so that the next step can use its answer.
         id: last
+        # Chooses the program that runs the commands below.
         shell: bash
+        # Lists the commands to run.
         run: |
+          # Stops at the first command that fails.
           set -euo pipefail
+          # Chooses a temporary place for the last published results.
           published="$RUNNER_TEMP/status.json"
+          # Tries to fetch the branch where results are published.
           if git fetch --quiet --depth=1 origin status-data; then
+            # Copies the results from there, or removes the empty file if there are none.
             git show FETCH_HEAD:status.json > "$published" || rm -f "$published"
           fi
+          # Works out whether a new check is needed, and passes on the answer. Results that are 14 or more minutes old, missing or unreadable count as needing one.
           node scripts/collection-due.mjs "$published" | tee -a "$GITHUB_OUTPUT"
+      # The step that starts the checks.
       - name: Start collection
+        # Runs only if a new check is needed.
         if: steps.last.outputs.due == 'true'
+        # Asks GitHub to start the job that collects service results.
         run: gh workflow run monitor.yml --repo "$GITHUB_REPOSITORY" --ref main
+        # Lists the settings this step needs.
         env:
+          # Gives it GitHub's temporary pass for this job.
           GH_TOKEN: ${{ github.token }}

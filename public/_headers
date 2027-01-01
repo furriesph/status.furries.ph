@@ -1,16 +1,33 @@
+# Extra instructions that the hosting service sends to the browser along with each file of status.furries.ph.
+# They cover safety rules, how long files may be kept for reuse, and what search engines may list.
+
+# The rules just below apply to every address on the status site.
+# Stops other websites from showing this page inside their own, keeps relative links pointing at this site, and blocks old plug-in content.
+# Stops browsers from guessing a file's type.
+# Other sites learn only which site the visitor came from, not which page.
+# Gives the same "do not show this page inside another site" rule in the older form that some browsers understand.
+# Turns off camera, microphone and location for this site, since moderators do not need them here.
 /*
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+# The next rule applies to the status data file, which holds the status information in a form programs can read.
+# Tells browsers never to keep a copy of the status data, so each visit asks for a fresh one.
 /status.json
   Cache-Control: no-store
+# The next rule applies to the feed file, which feed reader apps use to follow status updates.
+# Lets anyone keep a copy of the feed for up to 60 seconds before asking again.
 /feed.xml
   Cache-Control: public, max-age=60
+# The next rule applies to everything in the assets folder, such as the site's built scripts and styles.
+# Lets browsers keep fonts for a year without checking again, so pages load faster.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
 # Search engines list the furries.ph address, not the hosting copy.
+# These headers go with the copy at pages.dev.
+# Keeps that copy out of search results.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex

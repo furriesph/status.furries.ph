@@ -1,3 +1,9 @@
+# This file tells the web host where to send visitors of status.furries.ph for certain addresses.
+# The latest status data is stored on GitHub, so the site can show new results without being published again.
+
+# Sends requests for the status data to the newest copy on GitHub, as a temporary redirect.
 /status.json https://raw.githubusercontent.com/furriesph/status.furries.ph/status-data/status.json 302
+# Does the same for the feed, which lets people follow incidents in a news reader.
 /feed.xml https://raw.githubusercontent.com/furriesph/status.furries.ph/status-data/feed.xml 302
+# Any other address shows the site's one main page, which then decides what to display.
 /* /index.html 200

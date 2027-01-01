@@ -1,1114 +1,2016 @@
+/* The look of status.furries.ph, the public page that shows whether Furries PH services are working. */
+/* This part styles the service history bars, the service details, the incident updates, the footer and the layout on small screens. */
+
+/* Brings in Tailwind, a ready-made kit of styling pieces. */
 @import "tailwindcss";
+/* Lets "dark" styling apply whenever the page is marked as dark. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Loads the main typeface, Rethink Sans, for ordinary Latin letters. Text shows in a basic font until it arrives. */
 @font-face { font-family: "Rethink Sans"; src: url("/fonts/rethink-sans-latin-wght-normal.woff2") format("woff2-variations"), url("/fonts/rethink-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Loads the same typeface for less common accented letters and the peso sign, only when a page needs them. */
 @font-face { font-family: "Rethink Sans"; src: url("/fonts/rethink-sans-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* Loads the slanted version for ordinary letters. */
 @font-face { font-family: "Rethink Sans"; src: url("/fonts/rethink-sans-latin-wght-italic.woff2") format("woff2-variations"), url("/fonts/rethink-sans-latin-wght-italic.woff2") format("woff2"); font-weight: 400 800; font-style: italic; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Loads the slanted version for less common letters. */
 @font-face { font-family: "Rethink Sans"; src: url("/fonts/rethink-sans-latin-ext-wght-italic.woff2") format("woff2"); font-weight: 400 800; font-style: italic; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* Loads Comic Lemon, the playful typeface used for the big page title. */
 @font-face { font-family: "Comic Lemon"; src: url("/fonts/comic-lemon.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+/* Names the two typefaces so the rest of the page can use them. */
 @theme {
+  /* Normal text uses Rethink Sans, or the device's own font if that is missing. */
   --font-sans: "Rethink Sans", ui-sans-serif, system-ui, sans-serif;
+  /* Big titles use Comic Lemon, with the same kind of backup. */
   --font-display: "Comic Lemon", "Rethink Sans", system-ui, sans-serif;
 }
+/* The settings used on the whole page, starting with the light theme. */
 :root {
   /* Furries PH theme tokens (Light). Midnight and AMOLED override them below. */
+  /* The page background is a warm cream. */
   --fph-page: #FFF8F0;
+  /* Cards and panels are white. */
   --fph-surface: #FFFFFF;
+  /* A second, peachy background for soft areas. */
   --fph-surface-2: #FFEDDC;
+  /* A third, lighter peach background. */
   --fph-surface-3: #FFF3E6;
+  /* The main text is a very dark brown. */
   --fph-ink: #1C1410;
+  /* Secondary text is a softer brown. */
   --fph-sub: #4A3A30;
+  /* Quiet text, such as small hints, is a lighter brown. */
   --fph-muted: #6B5A4D;
+  /* Thin dividing lines are light tan. */
   --fph-line: #E2CFBB;
+  /* Stronger lines are a darker tan. */
   --fph-line-strong: #A88A6F;
+  /* The brand's bright red-orange. */
   --fph-red: #FF4522;
+  /* A darker red that is easier to read as text. */
   --fph-red-text: #C8331A;
+  /* A pale red for soft backgrounds. */
   --fph-red-soft: #FFE1D8;
+  /* The brand's blue, used for filled buttons. */
   --fph-blue: #0165BB;
+  /* A darker blue for when the pointer is over a button. */
   --fph-blue-hover: #014F93;
+  /* The colour of links. */
   --fph-link: #0165BB;
+  /* A pale blue for soft backgrounds. */
   --fph-blue-soft: #E3F0FB;
+  /* The brand's amber yellow. */
   --fph-amber: #FFB001;
+  /* A pale amber for soft backgrounds. */
   --fph-amber-soft: #FFE3A3;
+  /* A dark amber that is easy to read as text. */
   --fph-amber-text: #7A5200;
+  /* Green text, for good news. */
   --fph-green-text: #15803D;
+  /* A pale green for soft backgrounds. */
   --fph-green-soft: #DCFCE7;
+  /* The see-through dark layer placed behind pop-up windows. */
   --fph-overlay: rgba(28,20,16,.55);
+  /* The soft shadow under raised cards. */
   --fph-shadow: 0 1px 2px rgba(28,20,16,.06), 0 4px 16px rgba(28,20,16,.06);
 
+  /* A second name for the brand red. */
   --brand-red: var(--fph-red);
+  /* A second name for the readable red. */
   --brand-red-strong: var(--fph-red-text);
+  /* A second name for the brand blue. */
   --brand-blue: var(--fph-blue);
+  /* A second name for the darker blue. */
   --brand-blue-strong: var(--fph-blue-hover);
+  /* A second name for the brand amber. */
   --brand-amber: var(--fph-amber);
+  /* A second name for the soft peach background. */
   --brand-cream: var(--fph-surface-2);
+  /* A second name for the page background. */
   --brand-page: var(--fph-page);
+  /* A second name for the main text colour. */
   --brand-ink: var(--fph-ink);
+  /* A second name for the secondary text colour. */
   --brand-sub: var(--fph-sub);
+  /* A short name for the main text colour, used throughout this page. */
   --ink: var(--brand-ink);
+  /* A short name for the page background. */
   --page: var(--brand-page);
+  /* A short name for the card background. */
   --surface: var(--fph-surface);
+  /* A barely visible cream tint, used on headings of service groups and on rows under the pointer. */
   --tint: #FFFBF6;
+  /* A slightly stronger cream tint. */
   --tint-strong: #FBF3EA;
+  /* A short name for the thin line colour. */
   --line: var(--fph-line);
+  /* A stronger line colour, used around the search box and the refresh button. */
   --line-strong: #DCC8B4;
+  /* A short name for the secondary text colour. */
   --sub: var(--brand-sub);
+  /* The quiet text colour on this page. */
   --muted: #8A7566;
   /* Blue as text, borders and focus; lighter on dark. Filled blue uses --brand-blue. */
+  /* The blue used for text, borders and outlines. */
   --blue: var(--fph-link);
+  /* A darker blue for stronger text. */
   --blue-strong: #014F93;
+  /* A short name for the soft peach background. */
   --soft: var(--brand-cream);
+  /* A very light shadow for cards. */
   --card-shadow: 0 1px 2px rgb(35 45 76 / 0.05);
 
   /* Status colours: text, dots, history bars and metric fills. Always paired with labels. */
+  /* Green, for services that work normally. */
   --status-ok: #13814f;
+  /* Dark amber, for services with some trouble. */
   --status-warn: #916000;
+  /* Red, for services that are down. */
   --status-bad: #c83547;
+  /* Blue, for neutral information. */
   --status-info: #365cca;
+  /* A green for filled areas, such as history bars. */
   --status-ok-fill: #218359;
+  /* An amber for filled areas. */
   --status-warn-fill: #af7400;
+  /* A red for filled areas. */
   --status-bad-fill: #c83547;
+  /* A pale green background, used when everything works. */
   --status-ok-soft: #e8f7ef;
+  /* A pale amber background, used when something is slow or partly broken. */
   --status-warn-soft: #fff4de;
+  /* A pale red background, used when something is down. */
   --status-bad-soft: #ffeded;
+  /* The text colour for notices. */
   --notice-text: #765000;
 
+  /* Uses the main typeface everywhere. */
   font-family: var(--font-sans);
+  /* Uses the main text colour everywhere. */
   color: var(--ink);
+  /* Uses the page background colour everywhere. */
   background: var(--page);
 }
+/* The Midnight theme: replaces the colours with dark blue ones. */
 html[data-theme="midnight"] {
+  /* The page becomes a very dark navy. */
   --fph-page: #0E1320;
+  /* Cards become dark navy. */
   --fph-surface: #161D2E;
+  /* Soft areas become a slightly lighter navy. */
   --fph-surface-2: #1C2438;
+  /* The third background is lighter still. */
   --fph-surface-3: #222B42;
+  /* The main text becomes a warm off-white. */
   --fph-ink: #F3EEE8;
+  /* Secondary text becomes light grey-blue. */
   --fph-sub: #C6CDDC;
+  /* Quiet text becomes a dimmer grey-blue. */
   --fph-muted: #A3ADC4;
+  /* Dividing lines become muted blue. */
   --fph-line: #36426A;
+  /* Stronger lines become a lighter blue. */
   --fph-line-strong: #5A6994;
+  /* Red text becomes lighter, so it can be read on dark. */
   --fph-red-text: #FF7A5C;
+  /* The soft red background becomes a dark red-brown. */
   --fph-red-soft: #3A1C17;
+  /* The blue under the pointer becomes brighter. */
   --fph-blue-hover: #1A78C9;
+  /* Links become light blue. */
   --fph-link: #5AAEF2;
+  /* The soft blue background becomes a deep blue. */
   --fph-blue-soft: #12294A;
+  /* The soft amber background becomes a dark brown. */
   --fph-amber-soft: #3A2E0F;
+  /* Amber text becomes light yellow. */
   --fph-amber-text: #FFD27A;
+  /* Green text becomes light green. */
   --fph-green-text: #6EE7A0;
+  /* The soft green background becomes a dark green. */
   --fph-green-soft: #0F2E1D;
+  /* The layer behind pop-ups becomes darker. */
   --fph-overlay: rgba(0,0,0,.65);
+  /* Shadows become stronger, so they still show on dark. */
   --fph-shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.35);
 }
+/* The AMOLED theme: true black, which suits phone screens that switch off black dots. */
 html[data-theme="amoled"] {
+  /* The page becomes pure black. */
   --fph-page: #000000;
+  /* Cards become almost black. */
   --fph-surface: #0A0A0A;
+  /* Soft areas become very dark grey. */
   --fph-surface-2: #141414;
+  /* The third background is a little lighter. */
   --fph-surface-3: #1C1C1C;
+  /* The main text becomes near white. */
   --fph-ink: #F5F5F5;
+  /* Secondary text becomes light grey. */
   --fph-sub: #C7C7C7;
+  /* Quiet text becomes mid grey. */
   --fph-muted: #A6A6A6;
+  /* Dividing lines become dark grey. */
   --fph-line: #363636;
+  /* Stronger lines become a lighter grey. */
   --fph-line-strong: #616161;
+  /* Red text becomes lighter. */
   --fph-red-text: #FF7A5C;
+  /* The soft red background becomes a very dark red. */
   --fph-red-soft: #2A100B;
+  /* The blue under the pointer becomes brighter. */
   --fph-blue-hover: #1A78C9;
+  /* Links become light blue. */
   --fph-link: #5AAEF2;
+  /* The soft blue background becomes a very dark blue. */
   --fph-blue-soft: #0A1A30;
+  /* The soft amber background becomes a very dark brown. */
   --fph-amber-soft: #2A2108;
+  /* Amber text becomes light yellow. */
   --fph-amber-text: #FFD27A;
+  /* Green text becomes light green. */
   --fph-green-text: #6EE7A0;
+  /* The soft green background becomes a very dark green. */
   --fph-green-soft: #08200F;
+  /* The layer behind pop-ups becomes nearly solid. */
   --fph-overlay: rgba(0,0,0,.8);
+  /* Shadows are switched off, since they cannot be seen on black. */
   --fph-shadow: none;
+/* The remark below says that in the dark themes the status colours keep their meaning (green, amber, red and blue) but become lighter, so they stay easy to read on dark backgrounds. */
 }
 /* Dark themes: status hues stay green, amber, red and blue but lighten to keep
    at least 5:1 against every dark surface and soft banner. */
+/* Changes that both dark themes share. */
 html.dark {
+  /* The faint tint uses the theme's second background. */
   --tint: var(--fph-surface-2);
+  /* The stronger tint uses the theme's third background. */
   --tint-strong: var(--fph-surface-3);
+  /* The stronger lines use the theme's own colour. */
   --line-strong: var(--fph-line-strong);
+  /* Quiet text uses the theme's own colour. */
   --muted: var(--fph-muted);
+  /* Strong blue text uses the light link colour. */
   --blue-strong: var(--fph-link);
+  /* Card shadows use the theme's own shadow. */
   --card-shadow: var(--fph-shadow);
+  /* "Working" becomes a brighter green. */
   --status-ok: #4ADE80;
+  /* "Some trouble" becomes a brighter amber. */
   --status-warn: #FBBF24;
+  /* "Down" becomes a lighter red. */
   --status-bad: #FF7A85;
+  /* Neutral information becomes a lighter blue. */
   --status-info: #8AA8FF;
+  /* Filled green areas use the brighter green. */
   --status-ok-fill: #4ADE80;
+  /* Filled amber areas use the brighter amber. */
   --status-warn-fill: #FBBF24;
+  /* Filled red areas use the lighter red. */
   --status-bad-fill: #FF7A85;
+  /* The "all is well" background uses the theme's dark green. */
   --status-ok-soft: var(--fph-green-soft);
+  /* The "some trouble" background uses the theme's dark amber. */
   --status-warn-soft: var(--fph-amber-soft);
+  /* The "down" background uses the theme's dark red. */
   --status-bad-soft: var(--fph-red-soft);
+  /* Notice text uses the theme's light amber. */
   --notice-text: var(--fph-amber-text);
 }
+/* Applies to everything on the page. */
 * {
+  /* Counts borders and inner space as part of an item's size, so nothing ends up wider than planned. */
   box-sizing: border-box;
 }
+/* The page as a whole. */
 body {
+  /* Removes the white edge that browsers add around a page. */
   margin: 0;
 }
+/* Buttons, together with the next line. */
 button,
+/* Text boxes too. */
 input {
+  /* Use the page's own font instead of the browser's default. */
   font: inherit;
 }
+/* Buttons, links and headings that open and close. */
 button,
+/* Links are included. */
 a,
+/* Headings that open and close are included. */
 summary {
+  /* Removes the grey flash phones show when something is tapped. */
   -webkit-tap-highlight-color: transparent;
 }
+/* All buttons. */
 button {
+  /* Show a hand pointer. */
   cursor: pointer;
 }
+/* Buttons that cannot be pressed at the moment. */
 button:disabled {
+  /* Show a "please wait" pointer. */
   cursor: wait;
+  /* Look slightly faded. */
   opacity: 0.7;
 }
+/* All links. */
 a {
+  /* Are blue. */
   color: var(--blue);
+  /* Have no underline at first. */
   text-decoration: none;
 }
+/* Links under the pointer. */
 a:hover {
+  /* Get an underline. */
   text-decoration: underline;
 }
+/* Everything that can be selected with the keyboard, starting with links. */
 a,
+/* Buttons are included. */
 button,
+/* Text boxes are included. */
 input,
+/* Headings that open and close are included. */
 summary {
+  /* Leaves a small gap between the item and its outline. */
   outline-offset: 4px;
 }
+/* Whatever a keyboard user has currently selected. */
 :focus-visible {
+  /* Gets a clear blue outline, so they can see where they are. */
   outline: 2px solid var(--blue);
 }
+/* Paragraphs. */
 p {
+  /* Have roomy line spacing for easy reading. */
   line-height: 1.6;
 }
+/* Large headings, along with the types below. */
 h1,
+/* Section headings are included. */
 h2,
+/* Smaller headings are included. */
 h3,
+/* Paragraphs are included. */
 p {
+  /* Lose the browser's extra space around them, so the page decides the spacing. */
   margin: 0;
 }
+/* The frame that holds the page's content. */
 .shell {
+  /* Never gets wider than 1240 points. */
   max-width: 1240px;
+  /* Sits in the middle of the screen. */
   margin: auto;
+  /* Keeps some space at the left and right edges. */
   padding-inline: 28px;
 }
+/* The bar across the top of the page. */
 .topbar {
+  /* Has a thin line under it. */
   border-bottom: 1px solid var(--line);
 }
+/* The contents of the top bar. */
 .topbar-inner {
+  /* Is at least 64 points tall. */
   min-height: 64px;
+  /* Places its items in a row. */
   display: flex;
+  /* Centres them from top to bottom. */
   align-items: center;
+  /* Puts the logo at one end and the links at the other. */
   justify-content: space-between;
+  /* Leaves space between them. */
   gap: 20px;
 }
+/* The Furries PH logo and name, which link to the home page of this site. */
 .brand {
+  /* Places the logo and name in a row. */
   display: flex;
+  /* Centres them from top to bottom. */
   align-items: center;
+  /* Leaves a small space between them. */
   gap: 7px;
+  /* Uses the normal text colour instead of link blue. */
   color: var(--ink);
+  /* Is slightly larger than normal text. */
   font-size: 17px;
 }
+/* The logo picture. */
 .brand > img {
+  /* Is 28 points wide. */
   width: 28px;
+  /* Is 28 points tall. */
   height: 28px;
+  /* Leaves a little extra space before the name. */
   margin-right: 4px;
 }
+/* The "/ status" part after the name. */
 .brand span {
+  /* Uses the softer text colour. */
   color: var(--sub);
+  /* Is not bold. */
   font-weight: 400;
 }
+/* The links in the top bar. */
 .topbar nav {
+  /* Places them in a row. */
   display: flex;
+  /* Leaves wide spaces between them. */
   gap: 28px;
+  /* Uses slightly small text. */
   font-size: 14px;
 }
+/* The right end of the top bar, with the links and the theme button. */
 .topbar-end {
+  /* Places them in a row. */
   display: flex;
+  /* Centres them from top to bottom. */
   align-items: center;
+  /* Leaves space between them. */
   gap: 16px;
 }
+/* The control for choosing a light or dark theme. */
 .fph-theme-switcher {
+  /* Lets its menu open right beside it. */
   position: relative;
+  /* Keeps its size when space is tight. */
   flex: none;
 }
+/* The button that opens the theme menu. */
 .fph-theme-trigger {
+  /* Prepares it to centre its icon. */
   display: grid;
+  /* Is 34 points wide. */
   width: 34px;
+  /* Is 34 points tall. */
   height: 34px;
+  /* Centres the icon. */
   place-items: center;
+  /* Has a thin border. */
   border: 1px solid var(--fph-line);
+  /* Has slightly rounded corners. */
   border-radius: 7px;
+  /* Uses the card background. */
   background: var(--fph-surface);
+  /* Shows its icon in the softer text colour. */
   color: var(--fph-sub);
 }
+/* The theme button under the pointer. */
 .fph-theme-trigger:hover,
+/* Also while its menu is open. */
 .fph-theme-trigger[aria-expanded="true"] {
+  /* Gets a soft background. */
   background: var(--fph-surface-2);
+  /* Shows its icon in the stronger text colour. */
   color: var(--fph-ink);
 }
+/* The menu with the theme choices. */
 .fph-theme-menu {
+  /* Floats above the page instead of pushing things down. */
   position: absolute;
+  /* Opens just below the button. */
   top: calc(100% + 6px);
+  /* Lines up with the button's right edge. */
   right: 0;
+  /* Stays in front of the rest of the page. */
   z-index: 20;
+  /* Stacks the choices. */
   display: grid;
+  /* Is at least 160 points wide. */
   min-width: 160px;
+  /* Leaves a tiny space between choices. */
   gap: 2px;
+  /* Has a thin border. */
   border: 1px solid var(--fph-line);
+  /* Has rounded corners. */
   border-radius: 10px;
+  /* Uses the card background. */
   background: var(--fph-surface);
+  /* Leaves a little space inside its edge. */
   padding: 4px;
+  /* Uses the main text colour. */
   color: var(--fph-ink);
+  /* Has a soft shadow, so it seems to float. */
   box-shadow: var(--fph-shadow);
 }
+/* One choice in the theme menu. */
 .fph-theme-item {
+  /* Places its icon and name in a row. */
   display: flex;
+  /* Centres them from top to bottom. */
   align-items: center;
+  /* Leaves space between them. */
   gap: 8px;
+  /* Fills the width of the menu. */
   width: 100%;
+  /* Has no border. */
   border: 0;
+  /* Has slightly rounded corners. */
   border-radius: 7px;
+  /* Has no background of its own. */
   background: transparent;
+  /* Leaves room around the text, so it is easy to tap. */
   padding: 8px 10px;
+  /* Uses the main text colour. */
   color: var(--fph-ink);
+  /* Uses small text. */
   font-size: 13px;
+  /* Lines the text up on the left. */
   text-align: left;
 }
+/* A theme choice under the pointer. */
 .fph-theme-item:hover,
+/* Also when it is selected with the keyboard. */
 .fph-theme-item:focus-visible {
+  /* Gets a soft background. */
   background: var(--fph-surface-2);
+  /* Needs no outline, because the background already shows it. */
   outline: none;
 }
+/* The theme that is in use now. */
 .fph-theme-item[aria-checked="true"] {
+  /* Is shown in bolder text. */
   font-weight: 650;
 }
+/* The tick next to the theme in use. */
 .fph-theme-check {
+  /* Is pushed to the right end of the row. */
   margin-left: auto;
+  /* Uses the link colour. */
   color: var(--fph-link);
 }
+/* Each link in the top bar. */
 .topbar nav a {
+  /* Places its icon and text in a row. */
   display: inline-flex;
+  /* Centres them from top to bottom. */
   align-items: center;
+  /* Leaves a small space between them. */
   gap: 6px;
 }
+/* The area with the page title and the refresh button. */
 .page-heading {
+  /* Places them side by side. */
   display: flex;
+  /* Pushes them to opposite ends. */
   justify-content: space-between;
+  /* Lines them up at the top. */
   align-items: start;
+  /* Leaves space between them. */
   gap: 20px;
+  /* Leaves room above and below. */
   padding: 36px 0 24px;
 }
+/* The big page title, "Platform status". */
 h1 {
+  /* Uses the playful Comic Lemon typeface. */
   font-family: var(--font-display);
+  /* Is large. */
   font-size: 34px;
+  /* Has normal thickness, the only one this typeface has. */
   font-weight: 400;
+  /* Spreads the letters very slightly. */
   letter-spacing: 0.01em;
+  /* Keeps the lines close together if the title wraps. */
   line-height: 1.2;
 }
+/* The sentence under the title. */
 .page-heading p {
+  /* Uses the softer text colour. */
   color: var(--sub);
+  /* Is a little larger than normal text. */
   font-size: 17px;
+  /* Leaves a small space above. */
   margin-top: 6px;
 }
+/* The refresh button, which checks the status again. */
 .refresh {
+  /* Places its icon and text in a row. */
   display: inline-flex;
+  /* Centres them from top to bottom. */
   align-items: center;
+  /* Centres them from left to right. */
   justify-content: center;
+  /* Leaves space between them. */
   gap: 9px;
+  /* Leaves room inside its edges. */
   padding: 10px 16px;
+  /* Is at least 42 points tall, so it is easy to tap. */
   min-height: 42px;
+  /* Has a stronger border. */
   border: 1px solid var(--line-strong);
+  /* Has slightly rounded corners. */
   border-radius: 7px;
+  /* Uses the strong blue for its text. */
   color: var(--blue-strong);
+  /* Has no background at first. */
   background: transparent;
+  /* Uses slightly small text. */
   font-size: 14px;
+  /* Is a little bolder than normal. */
   font-weight: 550;
 }
+/* The refresh button under the pointer. */
 .refresh:hover {
+  /* Gets a soft background. */
   background: var(--soft);
 }
+/* The large banner that sums up whether everything is working. */
 .summary-banner {
+  /* Places its icon, message and facts in a row. */
   display: flex;
+  /* Leaves space between them. */
   gap: 22px;
+  /* Centres them from top to bottom. */
   align-items: center;
+  /* Leaves plenty of room inside. */
   padding: 25px 28px;
+  /* Has rounded corners. */
   border-radius: 12px;
+  /* Has a soft background when the overall state is not known. */
   background: var(--soft);
+  /* Uses the main text colour. */
   color: var(--ink);
 }
+/* The round icon in the banner: a tick, a question mark or a warning sign. */
 .summary-icon {
+  /* Prepares it to centre the picture. */
   display: grid;
+  /* Centres the picture. */
   place-items: center;
+  /* Is 48 points wide. */
   width: 48px;
+  /* Is 48 points tall. */
   height: 48px;
+  /* Is a full circle. */
   border-radius: 50%;
+  /* Keeps its size when space is tight. */
   flex-shrink: 0;
+  /* Has a soft background. */
   background: var(--soft);
+  /* Uses the softer text colour. */
   color: var(--sub);
 }
+/* The picture inside that circle. */
 .summary-icon svg {
+  /* Is 26 points wide. */
   width: 26px;
+  /* Is 26 points tall. */
   height: 26px;
 }
+/* The message in the banner. */
 .summary-copy {
+  /* Takes up all the space that is left. */
   flex: 1;
 }
+/* The headline of the message. */
 .summary-copy h2 {
+  /* Is large. */
   font-size: 20px;
+  /* Is bold. */
   font-weight: 700;
+  /* Sets the letters slightly closer together. */
   letter-spacing: -0.4px;
 }
+/* The explanation under the headline. */
 .summary-copy p {
+  /* Uses the softer text colour. */
   color: var(--sub);
+  /* Uses small text. */
   font-size: 13px;
+  /* Leaves a small space above. */
   margin-top: 4px;
+  /* Keeps lines to about 60 letters, for easy reading. */
   max-width: 60ch;
 }
+/* The short facts on the right of the banner, such as when the services were last checked. */
 .summary-stats {
+  /* Places them in a row. */
   display: flex;
+  /* Removes the browser's extra space around the list. */
   margin: 0;
+  /* Leaves no gap, because the dividing lines keep them apart. */
   gap: 0;
+  /* Keeps their size when space is tight. */
   flex-shrink: 0;
 }
+/* One fact in the banner. */
 .summary-stats > div {
+  /* Leaves space at its left and right. */
   padding: 0 22px;
+  /* Has a thin line on its left. */
   border-left: 1px solid var(--line);
+  /* Prepares its label and value to be stacked. */
   display: flex;
+  /* Shows the value above its label. */
   flex-direction: column-reverse;
+  /* Leaves a tiny space between them. */
   gap: 4px;
 }
+/* The last fact. */
 .summary-stats > div:last-child {
+  /* Needs no space on its right, because the banner ends there. */
   padding-right: 0;
 }
+/* The value of a fact. */
 .summary-stats dd {
+  /* Is slightly large. */
   font-size: 18px;
+  /* Is bold. */
   font-weight: 650;
+  /* Removes the browser's extra space. */
   margin: 0;
 }
+/* The label of a fact. */
 .summary-stats dt {
+  /* Uses the softer text colour. */
   color: var(--sub);
+  /* Uses small text. */
   font-size: 12px;
 }
+/* The banner when a service is down. */
 .summary-banner.outage {
+  /* Turns pale red. */
   background: var(--status-bad-soft);
 }
+/* The banner when something is slow or partly broken. */
 .summary-banner.degraded {
+  /* Turns pale amber. */
   background: var(--status-warn-soft);
 }
+/* The banner when everything works. */
 .summary-banner.operational {
+  /* Turns pale green. */
   background: var(--status-ok-soft);
 }
+/* The row of tabs: Services, Incident history and About monitoring. */
 .section-nav {
+  /* Places them side by side. */
   display: flex;
+  /* Leaves space between them. */
   gap: 26px;
+  /* Has a thin line underneath. */
   border-bottom: 1px solid var(--line);
+  /* Leaves space above and below. */
   margin: 20px 0 22px;
 }
+/* One tab. */
 .section-nav button {
+  /* Has no background. */
   background: none;
+  /* Has no border. */
   border: 0;
+  /* Keeps room for an underline that cannot be seen yet. */
   border-bottom: 2px solid transparent;
+  /* Lets that underline sit on top of the line below the tabs. */
   margin-bottom: -1px;
+  /* Leaves room around the text, so it is easy to tap. */
   padding: 12px 4px;
+  /* Uses slightly small text. */
   font-size: 14px;
+  /* Uses the softer text colour. */
   color: var(--sub);
 }
+/* The tab that is open now. */
 .section-nav button[aria-pressed="true"] {
+  /* Shows its underline in blue. */
   border-color: var(--blue);
+  /* Shows its text in blue. */
   color: var(--blue);
+  /* Is bolder than the others. */
   font-weight: 650;
 }
+/* The main area, with services on the left and extra information on the right. */
 .status-layout {
+  /* Arranges it as a grid. */
   display: grid;
+  /* Gives the right column 320 points and the left column the rest. */
   grid-template-columns: minmax(0, 1fr) 320px;
+  /* Leaves space between the columns. */
   gap: 24px;
+  /* Starts both columns at the top. */
   align-items: start;
 }
+/* A section's title row. */
 .section-title {
+  /* Places the title and its side note in a row. */
   display: flex;
+  /* Lines up the bottoms of their letters. */
   align-items: baseline;
+  /* Pushes them to opposite ends. */
   justify-content: space-between;
+  /* Leaves space below. */
   margin-bottom: 12px;
 }
+/* The section title itself. */
 .section-title h2 {
+  /* Is large. */
   font-size: 26px;
+  /* Is bold. */
   font-weight: 700;
+  /* Sets the letters slightly closer together. */
   letter-spacing: -0.7px;
 }
+/* The side note next to a section title. */
 .section-title > span {
+  /* Uses the softer text colour. */
   color: var(--sub);
+  /* Uses small text. */
   font-size: 12px;
 }
+/* The box for searching services. */
 .search {
+  /* Places its icon and text box in a row. */
   display: flex;
+  /* Centres them from top to bottom. */
   align-items: center;
+  /* Leaves space between them. */
   gap: 10px;
+  /* Has a stronger border. */
   border: 1px solid var(--line-strong);
+  /* Uses the card background. */
   background: var(--surface);
+  /* Leaves space at its left and right. */
   padding: 0 12px;
+  /* Is at least 42 points tall, so it is easy to tap. */
   min-height: 42px;
+  /* Has slightly rounded corners. */
   border-radius: 7px;
+  /* Shows the icon in the quiet text colour. */
   color: var(--muted);
 }
+/* The place inside the search box where people type. */
 .search input {
+  /* Has no border of its own, since the box around it has one. */
   border: 0;
+  /* Has no background of its own. */
   background: transparent;
+  /* Fills the width of the box. */
   width: 100%;
+  /* Leaves space above and below the text. */
   padding: 10px 0;
+  /* Uses slightly small text. */
   font-size: 14px;
+  /* Shows typed text in the main text colour. */
   color: var(--ink);
+  /* Shows no outline of its own, because the whole box gets one. */
   outline: none;
 }
+/* The search box while someone is typing in it. */
 .search:focus-within {
+  /* Gets a clear blue outline. */
   outline: 2px solid var(--blue);
+  /* Leaves a small gap before the outline. */
   outline-offset: 2px;
 }
+/* The row of buttons that filter services by category. */
 .filters {
+  /* Places them side by side. */
   display: flex;
+  /* Leaves small spaces between them. */
   gap: 7px;
+  /* Moves them onto a new line when there is no room. */
   flex-wrap: wrap;
+  /* Leaves space above and below. */
   margin: 12px 0 16px;
 }
+/* One category button. */
 .filters button {
+  /* Has a thin border. */
   border: 1px solid var(--line);
+  /* Has fully rounded ends. */
   border-radius: 20px;
+  /* Leaves room around the text. */
   padding: 6px 12px;
+  /* Uses small text. */
   font-size: 12px;
+  /* Uses the softer text colour. */
   color: var(--sub);
+  /* Has a soft background. */
   background: var(--soft);
+  /* Is at least 32 points tall. */
   min-height: 32px;
 }
+/* The category chosen now. */
 .filters button[aria-pressed="true"] {
+  /* Has white text. */
   color: #fff;
+  /* Is filled with the brand blue. */
   background: var(--brand-blue);
+  /* Has a border in the same blue. */
   border-color: var(--brand-blue);
 }
+/* A plain card that holds content. */
 .panel {
+  /* Uses the card background. */
   background: var(--surface);
+  /* Has a thin border. */
   border: 1px solid var(--line);
+  /* Has rounded corners. */
   border-radius: 12px;
 }
+/* A card with one category of services. */
 .service-group {
+  /* Leaves space below, before the next category. */
   margin-bottom: 16px;
+  /* Cuts off its contents at the rounded corners. */
   overflow: hidden;
 }
+/* The category's name at the top of the card. */
 .service-group > h2 {
+  /* Has a faint tint. */
   background: var(--tint);
+  /* Leaves room around the text. */
   padding: 12px 18px;
+  /* Is slightly large. */
   font-size: 15px;
+  /* Is bold. */
   font-weight: 650;
+  /* Has a thin line underneath. */
   border-bottom: 1px solid var(--line);
 }
+/* Every service after the first in a card. */
 .service-row + .service-row {
+  /* Has a thin line above it, to keep the services apart. */
   border-top: 1px solid var(--line);
 }
+/* The part of a service that is always visible and opens its details when pressed. */
 .service-row > summary {
+  /* Leaves room inside. */
   padding: 16px 18px;
+  /* Arranges its contents as a grid. */
   display: grid;
+  /* Gives the name most of the width, the status 98 points and the small open-and-close icon 14 points. */
   grid-template-columns: minmax(0, 1fr) 98px 14px;
+  /* Centres the contents from top to bottom. */
   align-items: center;
+  /* Leaves space between them. */
   gap: 12px;
+  /* Shows a hand pointer, because it can be pressed. */
   cursor: pointer;
+  /* Hides the small triangle browsers add. */
   list-style: none;
 }
+/* The same triangle in Safari and similar browsers. */
 summary::-webkit-details-marker {
+  /* Is hidden too. */
   display: none;
 }
+/* A service under the pointer. */
 .service-row > summary:hover {
+  /* Gets a faint tint. */
   background: var(--tint);
 }
+/* The small row of bars showing the last 30 days of a service. */
 .history-mini {
+  /* Stretches under both the name and the status. */
   grid-column: 1 / 3;
+  /* Sits on the second line. */
   grid-row: 2;
 }
+/* The small icon that shows whether the details are open. */
 .service-row > summary .disclosure {
+  /* Sits in the third column. */
   grid-column: 3;
+  /* Stays on the first line. */
   grid-row: 1;
 }
+/* The name of a service. */
 .service-copy h3 {
+  /* Uses slightly small text. */
   font-size: 14px;
+  /* Is bold. */
   font-weight: 650;
 }
+/* The short description under the name. */
 .service-copy p {
+  /* Leaves a tiny space above. */
   margin-top: 3px;
+  /* Uses the softer text colour. */
   color: var(--sub);
+  /* Uses small text. */
   font-size: 12px;
+  /* Has comfortable line spacing. */
   line-height: 1.5;
 }
+/* The status shown next to a service, as a dot with a word. */
 .status-label {
+  /* Places the dot and the word in a row. */
   display: inline-flex;
+  /* Centres them from top to bottom. */
   align-items: center;
+  /* Leaves a small space between them. */
   gap: 7px;
+  /* Uses small text. */
   font-size: 12px;
+  /* Keeps the words on one line. */
   white-space: nowrap;
 }
+/* The coloured dot. */
 .status-label i {
+  /* Is 10 points wide. */
   width: 10px;
+  /* Is 10 points tall. */
   height: 10px;
+  /* Is a full circle. */
   border-radius: 50%;
+  /* Takes the same colour as the word beside it. */
   background: currentColor;
+  /* Keeps its size when space is tight. */
   flex-shrink: 0;
 }
+/* A service whose status is not known. */
 .unknown,
+/* A service that has not launched yet. */
 .not_launched,
+/* A day without any measurements. */
 .no-data {
+  /* All three use the softer, neutral text colour. */
   color: var(--sub);
 }
+/* The look of anything marked as working normally. */
 .operational {
+  /* Uses the "all good" colour. */
   color: var(--status-ok);
 }
+/* The look of anything marked as slow or partly working. */
 .degraded {
+  /* Uses the warning colour. */
   color: var(--status-warn);
 }
+/* The look of anything marked as down. */
 .outage {
+  /* Uses the "problem" colour. */
   color: var(--status-bad);
 }
+/* The look of anything under planned maintenance. */
 .maintenance {
+  /* Uses the information colour. */
   color: var(--status-info);
 }
+/* The row of small bars that shows a service's recent history. */
 .bars {
+  /* Places the bars next to each other. */
   display: flex;
+  /* Leaves a thin gap between bars. */
   gap: 3px;
+  /* Makes the row 20 pixels high. */
   height: 20px;
 }
+/* One bar in that history. */
 .bar {
+  /* Shares the width equally between all bars. */
   flex: 1;
+  /* Lets bars become very narrow so that they all fit. */
   min-width: 0;
+  /* Slightly rounds the corners. */
   border-radius: 2px;
+  /* Fills the bar with its status colour. */
   background: currentColor;
 }
+/* A bar for a time when the state was not known, */
 .bar.unknown,
+/* or when nothing was recorded. */
 .bar.no-data {
+  /* Fills it with stripes, so that it is not mistaken for good or bad. */
   background: repeating-linear-gradient(
+    /* Tilts the stripes diagonally. */
     135deg,
+    /* Starts the darker stripe. */
     var(--line-strong) 0,
+    /* Ends the darker stripe after two pixels. */
     var(--line-strong) 2px,
+    /* Starts the lighter stripe there. */
     var(--tint-strong) 2px,
+    /* Ends the lighter stripe after two more pixels, then repeats. */
     var(--tint-strong) 4px
   );
 }
+/* The small time labels under the history bars. */
 .history-axis {
+  /* Places the labels in one row. */
   display: flex;
+  /* Pushes them to the left and right ends. */
   justify-content: space-between;
+  /* Uses the quieter text colour. */
   color: var(--sub);
+  /* Uses very small text. */
   font-size: 10px;
+  /* Leaves a little space above. */
   margin-top: 5px;
 }
+/* The small arrow that shows a service row can be opened. */
 .disclosure {
+  /* Gives it a soft colour. */
   color: var(--muted);
+  /* Makes it turn smoothly. */
   transition: transform 0.15s;
 }
+/* The arrow of a service row that is open. */
 .service-row[open] > summary .disclosure {
+  /* Turns it upside down to show that the row can be closed. */
   transform: rotate(180deg);
 }
+/* The area that appears when a service row is opened. */
 .service-detail {
+  /* Adds space around its contents. */
   padding: 18px;
+  /* Uses slightly small text. */
   font-size: 13px;
+  /* Uses the quieter text colour. */
   color: var(--sub);
+  /* Gives it a light tint to set it apart from the row. */
   background: var(--tint);
 }
+/* The introduction to a service's technical details. */
 .diagnostic-intro {
+  /* Keeps its lines short enough to read easily. */
   max-width: 72ch;
 }
+/* The paragraph in that introduction. */
 .diagnostic-intro > p {
+  /* Adds a little space above it. */
   margin-top: 5px;
+  /* Gives its lines more room. */
   line-height: 1.55;
 }
+/* The small label above that introduction. */
 .diagnostic-kicker {
+  /* Places its picture and words side by side. */
   display: inline-flex;
+  /* Lines them up along the middle. */
   align-items: center;
+  /* Leaves a small gap between them. */
   gap: 6px;
+  /* Uses the quieter text colour. */
   color: var(--sub);
+  /* Uses small text. */
   font-size: 11px;
+  /* Makes the label bold. */
   font-weight: 700;
+  /* Spreads the letters slightly. */
   letter-spacing: 0.05em;
+  /* Shows the label in capital letters. */
   text-transform: uppercase;
 }
+/* The box that holds a service's measurements, */
 .signal-panel,
+/* and the box that explains what was found. */
 .diagnosis-panel {
+  /* Separates each box from what is above it. */
   margin-top: 18px;
+  /* Adds space inside. */
   padding: 16px;
+  /* Rounds the corners. */
   border-radius: 12px;
+  /* Gives a light tint. */
   background: var(--tint);
+  /* Draws a thin outline. */
   border: 1px solid var(--line);
 }
+/* The top of the measurements box. */
 .signal-panel-heading {
+  /* Places the title and the side note in one row. */
   display: flex;
+  /* Leaves a gap between them. */
   gap: 16px;
+  /* Pushes them to opposite ends. */
   justify-content: space-between;
+  /* Lines them up at the top. */
   align-items: flex-start;
 }
+/* The text under that title. */
 .signal-panel-heading p {
+  /* Adds a little space above it. */
   margin-top: 4px;
+  /* Limits how wide its lines can be. */
   max-width: 66ch;
+  /* Uses small text. */
   font-size: 12px;
+  /* Gives its lines more room. */
   line-height: 1.5;
 }
+/* The side note at the right of the title. */
 .signal-panel-heading > span {
+  /* Stops it from being squeezed. */
   flex-shrink: 0;
+  /* Uses the quieter text colour. */
   color: var(--sub);
+  /* Uses small text. */
   font-size: 11px;
+  /* Keeps it on one line. */
   white-space: nowrap;
 }
+/* The group of measurement cards. */
 .metric-list {
+  /* Arranges them in a grid. */
   display: grid;
+  /* Fits as many columns as there is room for, each at least 210 pixels wide. */
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  /* Leaves a gap between cards. */
   gap: 12px;
+  /* Adds space above the group. */
   margin-top: 14px;
 }
+/* One measurement card. */
 .metric-bar {
+  /* Adds space inside. */
   padding: 12px;
+  /* Rounds the corners. */
   border-radius: 9px;
+  /* Uses the normal card colour. */
   background: var(--surface);
+  /* Adds a soft shadow. */
   box-shadow: var(--card-shadow);
 }
+/* The line with the measurement's name and value. */
 .metric-copy {
+  /* Places them side by side. */
   display: flex;
+  /* Leaves a small gap. */
   gap: 8px;
+  /* Pushes the name left and the value right. */
   justify-content: space-between;
+  /* Lines them up on the same line of text. */
   align-items: baseline;
+  /* Uses the main text colour. */
   color: var(--ink);
+  /* Uses small text. */
   font-size: 12px;
 }
+/* The measurement's name. */
 .metric-copy strong {
+  /* Makes it fairly bold. */
   font-weight: 650;
 }
+/* The measurement's value. */
 .metric-copy span {
+  /* Uses the quieter text colour. */
   color: var(--sub);
+  /* Lines it up on the right. */
   text-align: right;
+  /* Gives every digit the same width, so that numbers do not jump around as they change. */
   font-variant-numeric: tabular-nums;
 }
+/* The empty track behind a measurement's level. */
 .metric-track {
+  /* Makes it a thin strip. */
   height: 8px;
+  /* Adds space above it. */
   margin-top: 10px;
+  /* Cuts off anything that sticks out. */
   overflow: hidden;
+  /* Fully rounds the ends. */
   border-radius: 999px;
+  /* Uses a pale line colour. */
   background: var(--line);
 }
+/* The filled part of the track, which shows how high the measurement is. */
 .metric-track > i {
+  /* Lets it take a size of its own. */
   display: block;
+  /* Fills the full height of the track. */
   height: 100%;
+  /* Always shows at least a sliver. */
   min-width: 3px;
+  /* Rounds it like the track. */
   border-radius: inherit;
+  /* Uses the "all good" fill at first. */
   background: var(--status-ok-fill);
+  /* Makes changes in length slide smoothly. */
   transition: width 0.25s ease;
 }
+/* The fill when a measurement needs watching. */
 .metric-bar.watch .metric-track > i {
+  /* Changes it to the warning colour. */
   background: var(--status-warn-fill);
 }
+/* The fill when a measurement is bad. */
 .metric-bar.bad .metric-track > i {
+  /* Changes it to the problem colour. */
   background: var(--status-bad-fill);
 }
+/* The fill when a measurement is neither good nor bad. */
 .metric-bar.neutral .metric-track > i {
+  /* Changes it to a quiet grey tone. */
   background: var(--sub);
 }
+/* The track when there is no measurement to show. */
 .metric-track.unavailable {
+  /* Fills it with diagonal stripes to show that data is missing. */
   background: repeating-linear-gradient(135deg, var(--line-strong) 0, var(--line-strong) 3px, var(--tint-strong) 3px, var(--tint-strong) 6px);
 }
+/* The fill when there is no measurement. */
 .metric-track.unavailable > i {
+  /* Gives it a fixed length of about a third. */
   width: 32%;
+  /* Makes it mostly see-through, so that it does not look like a real value. */
   opacity: 0.35;
 }
+/* The explanation under a measurement. */
 .metric-bar > p {
+  /* Reserves the same height on every card, so that they line up. */
   min-height: 36px;
+  /* Adds a little space above. */
   margin-top: 8px;
+  /* Uses the quieter text colour. */
   color: var(--sub);
+  /* Uses small text. */
   font-size: 11px;
+  /* Gives its lines more room. */
   line-height: 1.45;
 }
+/* The list of findings in the diagnosis box. */
 .diagnosis-panel > dl {
+  /* Arranges the findings in a grid. */
   display: grid;
+  /* Leaves a gap between them. */
   gap: 14px;
+  /* Adds space above and below. */
   margin: 16px 0;
 }
+/* More settings for that same list. */
 .diagnosis-panel > dl {
+  /* Shows three equal columns. */
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Removes the space below. */
   margin-bottom: 0;
 }
+/* The name of each finding. */
 .diagnosis-panel dt {
+  /* Uses small text. */
   font-size: 11px;
+  /* Uses the quieter text colour. */
   color: var(--sub);
 }
+/* The text of each finding. */
 .diagnosis-panel dd {
+  /* Adds a little space above and removes the usual indent. */
   margin: 3px 0 0;
+  /* Uses the main text colour. */
   color: var(--ink);
+  /* Gives its lines more room. */
   line-height: 1.5;
+  /* Breaks long words or addresses so that they do not spill out of the box. */
   overflow-wrap: anywhere;
 }
+/* A link inside the opened service details. */
 .service-detail > a {
+  /* Places its words and picture side by side. */
   display: inline-flex;
+  /* Leaves a small gap. */
   gap: 6px;
+  /* Lines them up along the middle. */
   align-items: center;
+  /* Adds space above. */
   margin-top: 12px;
 }
+/* Small print anywhere on the page. */
 .fine {
+  /* Uses small text. */
   font-size: 12px;
+  /* Uses the quieter text colour. */
   color: var(--sub);
 }
+/* The part that can be opened to see the results day by day. */
 .daily-details {
+  /* Adds space above it. */
   margin-top: 16px;
 }
+/* The line people click to open the daily results. */
 .daily-details > summary {
+  /* Shows the hand pointer. */
   cursor: pointer;
+  /* Colours it blue, like a link. */
   color: var(--blue);
+  /* Makes it a little taller and easier to tap. */
   padding: 6px 0;
 }
+/* The table of daily results. */
 .daily-grid {
+  /* Adds space above it. */
   margin-top: 10px;
 }
+/* One day's row. */
 .daily-grid > div {
+  /* Arranges the row in columns. */
   display: grid;
+  /* Makes three equal columns. */
   grid-template-columns: 1fr 1fr 1fr;
+  /* Uses small text. */
   font-size: 12px;
+  /* Adds space above and below. */
   padding: 6px 0;
+  /* Draws a thin line under each day. */
   border-bottom: 1px solid var(--line);
 }
+/* The side panel with recent updates. */
 .updates-panel {
+  /* Adds space inside. */
   padding: 20px;
 }
+/* The panel's headings. */
 .updates-panel h2 {
+  /* Makes them fairly large. */
   font-size: 18px;
+  /* Makes them bold. */
   font-weight: 650;
+  /* Sets the letters a little closer together. */
   letter-spacing: -0.4px;
+  /* Uses the main text colour. */
   color: var(--ink);
 }
+/* The message shown when there is nothing to report. */
 .empty {
+  /* Adds plenty of space above and below. */
   padding: 52px 8px;
+  /* Centres the message. */
   text-align: center;
 }
+/* The picture above that message. */
 .empty > svg {
+  /* Gives it a soft colour. */
   color: var(--muted);
+  /* Sets its height. */
   height: 34px;
+  /* Sets its width. */
   width: 34px;
+  /* Centres it and leaves space below. */
   margin: 0 auto 18px;
 }
+/* The heading of that message. */
 .empty h3 {
+  /* Uses modest text. */
   font-size: 14px;
+  /* Makes it slightly bold. */
   font-weight: 550;
 }
+/* The text under that heading. */
 .empty p {
+  /* Uses the quieter text colour. */
   color: var(--sub);
+  /* Uses slightly small text. */
   font-size: 13px;
+  /* Adds a little space above. */
   margin-top: 8px;
 }
+/* The planned maintenance part of the updates panel. */
 .updates-panel .maintenance {
+  /* Draws a line above it. */
   border-top: 1px solid var(--line);
+  /* Adds space under that line. */
   padding-top: 24px;
+  /* Uses normal text colour here, not the maintenance colour. */
   color: inherit;
 }
+/* The link for following updates in a news reader. */
 .feed-link {
+  /* Places its picture and words in one row. */
   display: flex;
+  /* Centres them. */
   justify-content: center;
+  /* Leaves a small gap. */
   gap: 8px;
+  /* Lines them up along the middle. */
   align-items: center;
+  /* Uses small text. */
   font-size: 12px;
+  /* Draws a line above the link. */
   border-top: 1px solid var(--line);
+  /* Adds space under that line. */
   padding-top: 16px;
 }
+/* A panel made for reading longer text. */
 .reading {
+  /* Adds generous space inside. */
   padding: 28px;
+  /* Stops it from getting too wide. */
   max-width: 820px;
 }
+/* The main heading of that panel. */
 .reading > h2 {
+  /* Makes it large. */
   font-size: 24px;
+  /* Makes it bold. */
   font-weight: 650;
+  /* Adds space below. */
   margin-bottom: 12px;
 }
+/* The smaller headings. */
 .reading > h3 {
+  /* Makes them a little larger than the text. */
   font-size: 16px;
+  /* Makes them bold. */
   font-weight: 650;
+  /* Adds more space above than below. */
   margin: 24px 0 8px;
 }
+/* The paragraphs in that panel. */
 .reading > p {
+  /* Uses the quieter text colour. */
   color: var(--sub);
+  /* Uses normal reading size. */
   font-size: 14px;
+  /* Limits the length of the lines. */
   max-width: 72ch;
 }
+/* One reported problem in the list of incidents. */
 .incident-entry {
+  /* Adds space above and below. */
   padding: 20px 0;
+  /* Draws a line under it. */
   border-bottom: 1px solid var(--line);
 }
+/* The incident's title. */
 .incident-entry h3 {
+  /* Makes it slightly larger than the text. */
   font-size: 15px;
+  /* Makes it bold. */
   font-weight: 650;
+  /* Adds space above and below. */
   margin: 8px 0;
 }
+/* The line with the incident's status and times. */
 .incident-meta {
+  /* Places the pieces in one row. */
   display: flex;
+  /* Lets them move to a new line if there is no room. */
   flex-wrap: wrap;
+  /* Leaves a small gap between lines and a wider one between pieces. */
   gap: 6px 14px;
 }
+/* The time in that line. */
 .incident-meta > time {
+  /* Uses small text. */
   font-size: 11px;
+  /* Uses the quieter text colour. */
   color: var(--sub);
 }
+/* The status word in that line. */
 .incident-meta .status-label {
+  /* Starts each word with a capital letter. */
   text-transform: capitalize;
 }
+/* The list of updates written during an incident. */
 .updates {
+  /* Moves the list in from the left. */
   padding: 0 0 0 15px;
+  /* Adds space above. */
   margin: 14px 0 0;
+  /* Draws a line down the left side, like a timeline. */
   border-left: 2px solid var(--line);
+  /* Removes the usual bullet points. */
   list-style: none;
 }
+/* Every update after the first. */
 .updates li + li {
+  /* Leaves space between updates. */
   margin-top: 16px;
 }
+/* The time of each update. */
 .updates time {
+  /* Uses the quieter text colour. */
   color: var(--sub);
+  /* Uses small text. */
   font-size: 11px;
 }
+/* Text written by staff with simple formatting, as shown to the public. */
 .public-markdown {
+  /* Uses slightly small text. */
   font-size: 13px;
+  /* Adds a little space above. */
   margin-top: 4px;
+  /* Breaks long words so that they stay inside the page. */
   overflow-wrap: anywhere;
 }
+/* Every piece of that text after the first. */
 .public-markdown > * + * {
+  /* Leaves space between pieces. */
   margin-top: 8px;
 }
+/* Small headings in that text. */
 .public-markdown h4 {
+  /* Keeps them the same size as the text. */
   font-size: 13px;
+  /* Makes them bold so that they stand out. */
   font-weight: 650;
 }
+/* Bulleted lists in that text, */
 .public-markdown ul,
+/* and numbered lists. */
 .public-markdown ol {
+  /* Moves them in from the left. */
   padding-left: 20px;
 }
+/* Tables in that text. */
 .public-markdown table {
+  /* Lets a table act as its own block, so that it can scroll. */
   display: block;
+  /* Keeps it within the page. */
   max-width: 100%;
+  /* Lets people scroll sideways if it is too wide. */
   overflow-x: auto;
+  /* Joins the lines of neighbouring cells. */
   border-collapse: collapse;
+  /* Uses small text. */
   font-size: 12px;
 }
+/* The heading cells of a table, */
 .public-markdown th,
+/* and its ordinary cells. */
 .public-markdown td {
+  /* Adds space inside each cell. */
   padding: 6px 8px;
+  /* Draws a thin line around it. */
   border: 1px solid var(--line);
+  /* Lines the text up on the left. */
   text-align: left;
 }
+/* The heading cells only. */
 .public-markdown th {
+  /* Gives them a tinted background. */
   background: var(--tint-strong);
+  /* Makes them bold. */
   font-weight: 650;
 }
+/* Tick boxes in that text. */
 .public-markdown input[type="checkbox"] {
+  /* Leaves space before the words. */
   margin-right: 6px;
+  /* Makes ticked boxes blue. */
   accent-color: var(--blue);
 }
+/* Quoted text. */
 .public-markdown blockquote {
+  /* Moves it in from the left. */
   padding-left: 10px;
+  /* Draws a line down its left side. */
   border-left: 2px solid var(--line);
+  /* Uses the quieter text colour. */
   color: var(--sub);
 }
+/* Blocks of code or raw text. */
 .public-markdown pre {
+  /* Lets long lines scroll sideways. */
   overflow-x: auto;
+  /* Adds space inside. */
   padding: 10px;
+  /* Rounds the corners. */
   border-radius: 6px;
+  /* Gives a tinted background. */
   background: var(--tint-strong);
+  /* Uses small text. */
   font-size: 12px;
 }
+/* Short pieces of code within a sentence. */
 .public-markdown code {
+  /* Adds a little space around them. */
   padding: 1px 4px;
+  /* Slightly rounds the corners. */
   border-radius: 3px;
+  /* Gives a tinted background. */
   background: var(--tint-strong);
+  /* Makes them slightly smaller than the words around them. */
   font-size: 0.92em;
 }
+/* A warning message box. */
 .notice {
+  /* Uses a soft warning colour behind the text. */
   background: var(--status-warn-soft);
+  /* Adds space inside. */
   padding: 12px;
+  /* Rounds the corners. */
   border-radius: 6px;
+  /* Uses slightly small text. */
   font-size: 13px;
+  /* Adds space above. */
   margin-top: 12px;
+  /* Uses a text colour that is easy to read on that background. */
   color: var(--notice-text);
 }
+/* The message shown when nothing matches a search or filter. */
 .no-results {
+  /* Adds space around it. */
   padding: 32px;
 }
+/* The button in that message. */
 .no-results .refresh {
+  /* Adds space above it. */
   margin-top: 16px;
 }
+/* The bottom of the page. */
 .page-footer {
+  /* Adds space above and below. */
   padding: 26px 0 32px;
+  /* Places its parts in one row. */
   display: flex;
+  /* Pushes them to opposite ends. */
   justify-content: space-between;
+  /* Lets them move to a new line if needed. */
   flex-wrap: wrap;
+  /* Leaves a gap between them. */
   gap: 20px;
+  /* Lines them up along the middle. */
   align-items: center;
 }
+/* The key that explains the status colours. */
 .legend {
+  /* Places its entries in one row. */
   display: flex;
+  /* Lets them move to a new line if needed. */
   flex-wrap: wrap;
+  /* Leaves a gap between entries. */
   gap: 18px;
 }
+/* The text at the bottom of the page. */
 .page-footer p {
+  /* Uses small text. */
   font-size: 11px;
+  /* Uses the quieter text colour. */
   color: var(--sub);
 }
+/* A hidden link that lets keyboard users jump straight to the main content. */
 .skip-link {
+  /* Places it freely over the page. */
   position: absolute;
+  /* Sets it near the left edge. */
   left: 12px;
+  /* Hides it above the top of the screen. */
   top: -80px;
+  /* Adds space inside. */
   padding: 10px;
+  /* Gives it a solid background. */
   background: var(--surface);
+  /* Keeps it on top of other parts. */
   z-index: 10;
 }
+/* The link once a keyboard user reaches it. */
 .skip-link:focus {
+  /* Moves it down into view. */
   top: 10px;
 }
+/* Anything that should spin, such as the refresh picture while loading. */
 .spin {
+  /* Turns it once a second, without stopping. */
   animation: spin 1s linear infinite;
 }
+/* Describes the spinning movement. */
 @keyframes spin {
+  /* Where the movement ends. */
   to {
+    /* One full turn. */
     transform: rotate(360deg);
   }
 }
+/* Changes for screens up to 1100 pixels wide, such as tablets. */
 @media (max-width: 1100px) {
+  /* The large overall status box. */
   .summary-banner {
+    /* Lets its parts move to a new line. */
     flex-wrap: wrap;
   }
+  /* The key numbers in that box. */
   .summary-stats {
+    /* Moves them in to line up with the text above. */
     margin-left: 70px;
   }
+  /* The first of those numbers. */
   .summary-stats > div:first-child {
+    /* Removes its dividing line. */
     border: 0;
+    /* Removes the space on its left. */
     padding-left: 0;
   }
+  /* The main area with services and updates. */
   .status-layout {
+    /* Keeps two columns, with updates at 280 pixels wide. */
     grid-template-columns: minmax(0, 1fr) 280px;
+    /* Leaves a smaller gap between them. */
     gap: 18px;
   }
 }
+/* Changes for screens up to 760 pixels wide, such as phones. */
 @media (max-width: 760px) {
+  /* The frame around the page's contents. */
   .shell {
+    /* Uses smaller side margins. */
     padding-inline: 20px;
   }
+  /* The bar at the top. */
   .topbar-inner {
+    /* Makes it at least 60 pixels tall. */
     min-height: 60px;
   }
+  /* The site's name in that bar. */
   .brand {
+    /* Makes it smaller. */
     font-size: 15px;
   }
+  /* The right side of the top bar. */
   .topbar-end {
+    /* Brings its parts closer together. */
     gap: 10px;
   }
+  /* The links in the top bar. */
   .topbar nav {
+    /* Brings them closer together. */
     gap: 12px;
+    /* Makes them smaller. */
     font-size: 12px;
   }
+  /* The first of those links. */
   .topbar nav a:first-child {
+    /* Hides it to save room. */
     display: none;
   }
+  /* The area with the page title. */
   .page-heading {
+    /* Reduces the space above it. */
     padding-top: 28px;
+    /* Lines up its parts along the middle. */
     align-items: center;
   }
+  /* The page title. */
   h1 {
+    /* Makes it smaller. */
     font-size: 27px;
   }
+  /* The text under the title. */
   .page-heading p {
+    /* Makes it smaller. */
     font-size: 14px;
+    /* Keeps it narrow so that the refresh button fits next to it. */
     max-width: 25ch;
   }
+  /* The refresh button. */
   .refresh {
+    /* Makes it more compact. */
     padding: 9px 12px;
+    /* Uses smaller text on it. */
     font-size: 12px;
   }
+  /* The overall status box on phones. */
   .summary-banner {
+    /* Uses less space inside. */
     padding: 20px;
+    /* Brings its parts closer together. */
     gap: 14px;
   }
+  /* The large status picture. */
   .summary-icon {
+    /* Makes it narrower. */
     width: 38px;
+    /* Makes it shorter to match. */
     height: 38px;
   }
+  /* The status text beside that picture. */
   .summary-copy {
+    /* Uses the rest of the width next to the picture. */
     flex-basis: calc(100% - 52px);
   }
+  /* The heading of that text. */
   .summary-copy h2 {
+    /* Makes it smaller. */
     font-size: 17px;
   }
+  /* The line under that heading. */
   .summary-copy p {
+    /* Makes it smaller. */
     font-size: 12px;
   }
+  /* The key numbers on phones. */
   .summary-stats {
+    /* Removes the indent used on tablets. */
     margin-left: 0;
+    /* Uses the full width. */
     width: 100%;
+    /* Spreads the numbers evenly. */
     justify-content: space-between;
+    /* Adds a little space above. */
     padding-top: 8px;
   }
+  /* Each of those numbers. */
   .summary-stats > div {
+    /* Keeps space only at the sides. */
     padding: 0 16px;
   }
+  /* The number itself. */
   .summary-stats dd {
+    /* Makes it smaller. */
     font-size: 16px;
   }
+  /* The row of tabs for moving between parts of the page. */
   .section-nav {
+    /* Brings the tabs closer together. */
     gap: 16px;
   }
+  /* Each tab. */
   .section-nav button {
+    /* Removes its side space. */
     padding-inline: 0;
+    /* Makes its text smaller. */
     font-size: 12px;
+    /* Keeps it tall enough to tap with a finger. */
     min-height: 44px;
   }
+  /* The main area on phones. */
   .status-layout {
+    /* Uses one column, so updates come after the services. */
     grid-template-columns: 1fr;
   }
+  /* The titles of page sections. */
   .section-title h2 {
+    /* Makes them smaller. */
     font-size: 23px;
   }
+  /* The visible line of each service. */
   .service-row > summary {
+    /* Uses less space inside. */
     padding: 16px;
+    /* Brings its parts closer together. */
     gap: 10px;
   }
+  /* The small history chart of each service. */
   .history-mini {
+    /* Lets it use all the width there is. */
     max-width: none;
   }
+  /* The history bars on phones. */
   .bars {
+    /* Makes them slightly shorter. */
     height: 18px;
+    /* Leaves a little more room between them. */
     gap: 4px;
   }
+  /* The diagnosis findings. */
   .diagnosis-panel > dl {
+    /* Stacks them in one column. */
     grid-template-columns: 1fr;
   }
+  /* The top of the measurements box. */
   .signal-panel-heading {
+    /* Stacks its title and side note. */
     display: block;
   }
+  /* That side note. */
   .signal-panel-heading > span {
+    /* Lets it take space above and below. */
     display: inline-block;
+    /* Adds a little space above it. */
     margin-top: 8px;
   }
+  /* The updates panel. */
   .updates-panel {
+    /* Adds a little space above it. */
     margin-top: 4px;
   }
+  /* The "nothing to report" message. */
   .empty {
+    /* Uses less space above and below. */
     padding: 32px 8px;
   }
+  /* The reading panel. */
   .reading {
+    /* Uses less space inside. */
     padding: 20px;
   }
+  /* The bottom of the page. */
   .page-footer {
+    /* Brings its parts closer together. */
     gap: 16px;
   }
+  /* The key of status colours. */
   .legend {
+    /* Brings its entries closer together. */
     gap: 12px;
   }
+  /* The labels in that key. */
   .legend .status-label {
+    /* Makes them smaller. */
     font-size: 11px;
   }
 }
+/* Changes for people who have asked their device to show less movement. */
 @media (prefers-reduced-motion: reduce) {
+  /* Applies to every part of the page, */
   *,
+  /* to decorations placed before parts, */
   *::before,
+  /* and to decorations placed after them. */
   *::after {
+    /* Stops all animations. */
     animation: none !important;
+    /* Makes all changes happen at once, with no sliding or fading. */
     transition: none !important;
   }
 }
 
+/* The heading in the overall status box, */
 .summary-copy h2,
+/* and the key numbers beside it. */
 .summary-stats dd {
+  /* Uses the main text colour for both. */
   color: var(--ink);
 }

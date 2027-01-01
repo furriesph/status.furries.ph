@@ -1,25 +1,51 @@
+# This file lists the files and folders that Git, the tool that records code history, must leave out of the shared project.
+# It keeps downloaded, generated and private files on each developer's own computer, away from the status.furries.ph code that everyone shares.
+
+# Installed npm packages.
 node_modules/
+# The finished site that the build makes.
 build/
+# Leaves out the files that React Router, the tool that connects web addresses to pages, creates for itself.
 .react-router/
+# Leaves out the working files of Vite, the tool that builds the site and runs it on a developer's computer.
 .vite/
+# Leaves out the working files of Wrangler, the tool that sends code to Cloudflare, where the site is hosted.
 .wrangler/
+# Leaves out a folder named output.
 output/
+# Leaves out the working files of the Playwright command line tool, which drives a web browser for checks.
 .playwright-cli/
+# Leaves out a folder named .operator.
 .operator/
+# Leaves out the file of private settings that a developer keeps on their own computer.
 .env
+# Every variant of it, such as .env.local.
 .env.*
+# Keeps the example settings file in the project, so that new developers can see which settings they need.
 !.env.example
+# Keeps the example settings file for the monitor in the project too.
 !.env.monitor.example
+# Leaves out log files, which are diaries of what a program did while it ran.
 *.log
+# Leaves out the notes TypeScript, the code checking tool, keeps so that its next check is faster.
 *.tsbuildinfo
+# Leaves out the hidden folder information file that Mac computers create.
 .DS_Store
 
 # Secrets, keys and certificates
+# Local secrets for Cloudflare tools.
 .dev.vars
+# The same secrets for each environment.
 .dev.vars.*
+# The example file has no real values, so it stays in Git.
 !.dev.vars.example
+# Certificates and private keys in PEM format.
 *.pem
+# Private key files.
 *.key
+# Certificate bundles that include a private key.
 *.p12
+# Java keystores.
 *.jks
+# Android and Java signing keystores.
 *.keystore
