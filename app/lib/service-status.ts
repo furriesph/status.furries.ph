@@ -43,6 +43,18 @@ export const severity: Record<Status, number> = {
   // A full outage is the worst.
   outage: 4,
 };
+// Finds the one status for the whole platform. It takes the status of every service and gives back the worst of them.
+export function overallStatus(statuses: Status[]): Status {
+  // Leaves out services that have not launched yet, because nobody can use them and nothing is wrong with them.
+  const launched = statuses.filter((status) => status !== "not_launched");
+  // Goes through the rest and keeps the worst status found, starting from "operational".
+  return launched.reduce<Status>(
+    // Replaces the worst one so far only when this service is in a worse state.
+    (worst, status) => (severity[status] > severity[worst] ? status : worst),
+    // Stays the answer if nothing is worse.
+    "operational",
+  );
+}
 // Says whether a result is recent enough to trust.
 export function isFresh(
   // Takes the time of the result, which may be missing.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Show "All monitored services operational" when every launched service works. Services marked Not launched no longer turn the summary into "Some services need attention".
+- Say that a Supabase measurement is not reported when it is missing, instead of showing it as zero.
+- Say that Cloudflare usage is below a warning level only when there is a level to compare with.
 - Add short links (`links.furries.ph`) to the status page. The check looks up a link that does not exist and expects the page that says so.
 - Add a Cloudflare Worker that starts collection when the last result is 14 minutes old or older, because GitHub ran the backup schedule hours apart. The GitHub schedule stays as a last resort. The Worker must be set up and deployed separately.
 - Show SMS delivery as Not launched, because no gateway phone is set up. The SMS check stays in the collector and can be restored in `config/services.json`.

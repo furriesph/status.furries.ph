@@ -88,10 +88,11 @@ Works out which page a visitor is likely to open next, so the site can load it e
 The rules that decide what each service on the status page is called: working, slow, down, under maintenance or unknown. It combines the latest automatic checks with incidents, and says "unknown" rather than guess when the checks are old or missing.
 
 - **Function** `observationStaleMs()` ([line 21](../../app/lib/service-status.ts#L21)): Says how long a service's result stays current. It takes a service and gives back a length of time.
-- **Function** `isFresh()` ([line 47](../../app/lib/service-status.ts#L47)): Says whether a result is recent enough to trust.
-- **Function** `activeIncident()` ([line 65](../../app/lib/service-status.ts#L65)): Says whether an incident is going on right now.
-- **Function** `serviceStatus()` ([line 81](../../app/lib/service-status.ts#L81)): Works out the one status to show for a service.
-- **Function** `monitoringGap()` ([line 132](../../app/lib/service-status.ts#L132)): Explains, in words for the page, why a service cannot be checked properly.
+- **Function** `overallStatus()` ([line 47](../../app/lib/service-status.ts#L47)): Finds the one status for the whole platform. It takes the status of every service and gives back the worst of them.
+- **Function** `isFresh()` ([line 59](../../app/lib/service-status.ts#L59)): Says whether a result is recent enough to trust.
+- **Function** `activeIncident()` ([line 77](../../app/lib/service-status.ts#L77)): Says whether an incident is going on right now.
+- **Function** `serviceStatus()` ([line 93](../../app/lib/service-status.ts#L93)): Works out the one status to show for a service.
+- **Function** `monitoringGap()` ([line 144](../../app/lib/service-status.ts#L144)): Explains, in words for the page, why a service cannot be checked properly.
 
 ### [app/lib/status-feed.ts](../../app/lib/status-feed.ts)
 
@@ -106,14 +107,14 @@ Downloads the published status report that the status page shows. It tries sever
 
 Shared tools for the status page: where the status report is found, what the statuses are called, and a strict check that a downloaded report is sound. It also prepares the 30-day history that is shown for each service.
 
-- **Function** `publicUrl()` ([line 56](../../app/lib/status.ts#L56)): Accepts a web address from the settings only if it is safe to use, and otherwise gives back a spare one.
-- **Function** `isDate()` ([line 124](../../app/lib/status.ts#L124)): Checks whether something is a real date.
-- **Function** `isObject()` ([line 128](../../app/lib/status.ts#L128)): Checks whether something is a set of named values.
-- **Function** `parseSnapshot()` ([line 132](../../app/lib/status.ts#L132)): Checks a downloaded report completely before the page trusts it. It takes the raw data and the known services, and gives back the report or an error.
-- **Function** `observation()` ([line 136](../../app/lib/status.ts#L136)): Checks one result.
-- **Function** `incident()` ([line 168](../../app/lib/status.ts#L168)): Checks one incident.
-- **Function** `daily()` ([line 223](../../app/lib/status.ts#L223)): Checks one service's results for one day.
-- **Function** `dailyHistory()` ([line 295](../../app/lib/status.ts#L295)): Prepares the last 30 days of one service, for the history shown on the page.
+- **Function** `publicUrl()` ([line 58](../../app/lib/status.ts#L58)): Accepts a web address from the settings only if it is safe to use, and otherwise gives back a spare one.
+- **Function** `isDate()` ([line 126](../../app/lib/status.ts#L126)): Checks whether something is a real date.
+- **Function** `isObject()` ([line 130](../../app/lib/status.ts#L130)): Checks whether something is a set of named values.
+- **Function** `parseSnapshot()` ([line 134](../../app/lib/status.ts#L134)): Checks a downloaded report completely before the page trusts it. It takes the raw data and the known services, and gives back the report or an error.
+- **Function** `observation()` ([line 138](../../app/lib/status.ts#L138)): Checks one result.
+- **Function** `incident()` ([line 170](../../app/lib/status.ts#L170)): Checks one incident.
+- **Function** `daily()` ([line 225](../../app/lib/status.ts#L225)): Checks one service's results for one day.
+- **Function** `dailyHistory()` ([line 297](../../app/lib/status.ts#L297)): Prepares the last 30 days of one service, for the history shown on the page.
 
 ### [app/lib/theme.ts](../../app/lib/theme.ts)
 

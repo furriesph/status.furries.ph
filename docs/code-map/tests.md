@@ -78,6 +78,10 @@ Checks developers run on the part of status.furries.ph that looks at behind-the-
 - **Function** `run()` ([line 68](../../tests/operations.test.mjs#L68)): A shortcut that looks at one kind of work with the made-up settings.
 - **Function** `shared()` ([line 495](../../tests/operations.test.mjs#L495)): A summary shared between checks.
 
+### [tests/overall-status.test.mjs](../../tests/overall-status.test.mjs)
+
+Checks how the status page picks the one status shown in the large summary at the top. Developers run this test; it is not part of the live site. Brings in the tool for writing tests.
+
 ### [tests/platform.test.mjs](../../tests/platform.test.mjs)
 
 Tests that developers run on the part of the status page that checks whether Furries PH's services can still read their data. They use pretend answers instead of the real database and partners-api, so no live system or private data is touched. They are not part of the live site.
@@ -158,4 +162,4 @@ Developer checks for the part of the status collector that asks whether Supabase
 - **Function** `probe()` ([line 26](../../tests/supabase.test.mjs#L26)): A shortcut that runs the check against a made-up answer and gives back the result.
 - **Function** `metrics()` ([line 37](../../tests/supabase.test.mjs#L37)): Builds a made-up measurement report with a chosen number of connections in use and amount of free disk space.
 - **Function** `productMetrics()` ([line 41](../../tests/supabase.test.mjs#L41)): Builds a longer made-up report that also covers other product limits.
-- **Function** `extra()` ([line 282](../../tests/supabase.test.mjs#L282)): A helper that adds a completely full disk with a given name.
+- **Function** `extra()` ([line 295](../../tests/supabase.test.mjs#L295)): A helper that adds a completely full disk with a given name.

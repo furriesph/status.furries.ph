@@ -199,9 +199,12 @@ function capacity(text) {
     sample.ratio > worst.ratio ? sample : worst,
   );
   // Adds up every measurement with a given name.
-  const metricTotal = (name) =>
-    // Counts as zero if there are none.
-    (metrics.get(name) || []).reduce((sum, entry) => sum + entry.value, 0);
+  const metricTotal = (name) => {
+    // Finds the measurements with that name.
+    const entries = metrics.get(name);
+    // Gives back the total, or nothing if Supabase sent none, because "not measured" is not the same as zero.
+    return entries?.length ? entries.reduce((sum, entry) => sum + entry.value, 0) : null;
+  };
   // Gives back everything that the checks below need.
   return {
     // The share of connections in use.
@@ -601,6 +604,22 @@ export async function probeSupabase(
           // The direct product metrics stay useful when optional management
           // analytics are denied or unavailable; no usage is fabricated.
         }
+        // Prepares the words about live-update subscriptions.
+        const realtimeSummary =
+          // Checks whether Supabase sent that number.
+          usage.realtimeSubscriptions === null
+            // Says so if it did not, instead of showing a made-up zero.
+            ? "active Realtime subscriptions not reported"
+            // Otherwise shows the number.
+            : `${Math.round(usage.realtimeSubscriptions)} active Realtime subscriptions`;
+        // Prepares the words about the pooler, the helper that shares database connections.
+        const poolerSummary =
+          // Checks that Supabase sent both the number in use and a real limit to compare it with.
+          usage.poolerActiveClients === null || !usage.poolerClientLimit
+            // Says that it was not reported if either is missing.
+            ? "pooler client connections not reported"
+            // Otherwise shows the number in use and the limit.
+            : `${Math.round(usage.poolerActiveClients)} / ${Math.round(usage.poolerClientLimit)} pooler client connections`;
         // Gives the result.
         return result(
           // Checks whether connections or disk are at least 80 percent full.
@@ -610,7 +629,7 @@ export async function probeSupabase(
             // Reports that all is well if not.
             : "operational",
           // Writes the public message with disk, connections, live updates and pooler use, and says what is not measured. The status page's service row reads the numbers back out of this wording.
-          `Live Supabase product limits: database disk ${formatBytes(usage.diskUsage.used)} / ${formatBytes(usage.diskUsage.limit)} (${Math.round(usage.disk * 100)}%); busiest database connection pool ${Math.round(usage.connection.used)} / ${Math.round(usage.connection.limit)} (${Math.round(usage.connections * 100)}%); ${Math.round(usage.realtimeSubscriptions)} active Realtime subscriptions; ${Math.round(usage.poolerActiveClients)} / ${Math.round(usage.poolerClientLimit)} pooler client connections. ${managementSummary} Organization plan allowances, MAU, egress and Storage billing usage are not inferred.`,
+          `Live Supabase product limits: database disk ${formatBytes(usage.diskUsage.used)} / ${formatBytes(usage.diskUsage.limit)} (${Math.round(usage.disk * 100)}%); busiest database connection pool ${Math.round(usage.connection.used)} / ${Math.round(usage.connection.limit)} (${Math.round(usage.connections * 100)}%); ${realtimeSummary}; ${poolerSummary}. ${managementSummary} Organization plan allowances, MAU, egress and Storage billing usage are not inferred.`,
         );
       }
       // For the capacity check, finds which of the two is fuller.

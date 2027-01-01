@@ -731,6 +731,8 @@ test("Unconfigured quotas remain explicitly unavailable instead of inferred", as
   assert.match(result.message, /account quota is not configured/);
   // The message should show no usage level for today's requests, because there is no limit to compare with.
   assert.match(result.message, /Cloudflare Worker requests today: no level;/);
+  // The message should not claim that usage is below a warning level, because nothing was compared.
+  assert.doesNotMatch(result.message, /below configured warning levels/);
 });
 
 // Check: the status page tells how many things the account runs, without making up limits it does not know.

@@ -567,8 +567,8 @@ function productMetrics(service: Service, message: string): Metric[] {
         // Colours it by how full the group is.
         tone: capacityTone(Number(connections[3])),
       },
-      // Adds the pooler if it was found.
-      pooler && {
+      // Adds the pooler if it was found with a real limit, because a share of zero can't be worked out.
+      pooler && Number(pooler[2]) > 0 && {
         // Its name.
         label: "Pooler clients",
         // Programs connected and allowed.

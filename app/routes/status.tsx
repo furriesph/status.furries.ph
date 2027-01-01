@@ -19,10 +19,10 @@ import {
   labels,
   // Checks whether a service lacks usable check results.
   monitoringGap,
+  // Finds the worst status among the launched services, for the summary at the top.
+  overallStatus,
   // Works out one service's current status.
   serviceStatus,
-  // Ranks the statuses from least to most serious.
-  severity,
 } from "../lib/status";
 // Brings in the part that downloads the latest results and keeps them up to date.
 import { useStatus } from "../lib/use-status";
@@ -112,13 +112,8 @@ export default function StatusPage() {
     // Uses the latest results, the time and whether those results can be trusted.
     serviceStatus(service, snapshot, now, unavailable),
   );
-  // Finds the overall status of the platform.
-  const overall = statuses.reduce<Status>(
-    // Keeps the most serious status found among all services.
-    (worst, s) => (severity[s] > severity[worst] ? s : worst),
-    // Starts from "operational", so that stays the answer if nothing is worse.
-    "operational",
-  );
+  // Finds the overall status of the platform, which is the worst one among the launched services.
+  const overall = overallStatus(statuses);
   // Lists the services whose checks are missing or out of date.
   const gaps = services.filter((service) =>
     // Judges each service by the same results and time.
