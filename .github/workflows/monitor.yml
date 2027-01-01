@@ -1,86 +1,168 @@
+# The job that checks every Furries PH service and publishes the results that status.furries.ph shows.
+# The results go to their own branch, so the status page gets fresh data without being rebuilt.
+
+# The name shown in GitHub's list of automatic jobs.
 name: Collect platform status
+# Lists what starts this job.
 on:
+  # Lets the backend, a backup or a person start it directly.
   workflow_dispatch:
+  # Also starts it when certain code changes.
   push:
+    # Only changes to the main version count.
     branches: [main]
+    # Only changes to the settings, incident posts, scripts or this file count.
     paths: ["config/**", "content/incidents/**", "scripts/**", ".github/workflows/monitor.yml"]
+# Limits what this job may do.
 permissions:
+  # Lets it write to the project, which it needs to publish results.
   contents: write
+# Controls what happens when two copies would run together.
 concurrency:
+  # Puts all copies of this job in one group.
   group: status-collector
+  # Lets a running check finish instead of stopping it when another starts.
   cancel-in-progress: false
+# Lists the work to do.
 jobs:
+  # One job, which collects the results.
   collect:
+    # Runs on a temporary Linux computer supplied by GitHub.
     runs-on: ubuntu-latest
+    # Stops the job if it takes more than five minutes.
     timeout-minutes: 5
     # Holds the provider keys.
+    # Chooses the protected group of settings this job may use.
+    # Names that group.
+    # Tells GitHub not to list each run as a new release.
     # The collector runs six times an hour, so it records no deployment.
     environment:
       name: status-monitor
       deployment: false
+    # The steps, done in order.
     steps:
+      # Fetches a copy of the code.
       - uses: actions/checkout@v4
+        # Gives that step its settings.
         with:
+          # Uses the main version of the code.
           ref: main
+      # Installs Node, the program that runs the project's scripts.
       - uses: actions/setup-node@v4
+        # Gives Node its settings.
         with:
+          # Chooses version 22.
           node-version: 22
+      # The step that brings back earlier results, so the page keeps its history.
       - name: Restore published history
+        # Chooses the program that runs the commands below.
         shell: bash
+        # Lists the commands to run.
         run: |
+          # Stops at the first command that fails.
           set -euo pipefail
+          # Chooses a temporary folder for the published results.
           data_dir="$RUNNER_TEMP/status-data"
+          # For the next command only, allows a failure without stopping.
           set +e
+          # Asks whether the results branch exists.
           git ls-remote --exit-code --heads origin status-data > /dev/null
+          # Remembers the answer.
           branch_result=$?
+          # Goes back to stopping at the first failure.
           set -e
+          # If the branch exists, uses it.
           if [ "$branch_result" = 0 ]; then
+            # Fetches the published results.
             git fetch origin status-data:refs/remotes/origin/status-data
+            # Opens them in the temporary folder.
             git worktree add "$data_dir" refs/remotes/origin/status-data
+            # Copies the earlier results to where the checks expect them.
             cp "$data_dir/status.json" public/status.json
+          # If the branch definitely does not exist, starts a new one.
           elif [ "$branch_result" = 2 ]; then
+            # Prepares the temporary folder.
             git worktree add --detach "$data_dir" HEAD
+            # Starts an empty results branch there.
             git -C "$data_dir" switch --orphan status-data
           else
+            # If the answer was unclear, explains that the history will not be thrown away.
             echo "Unable to read published history; refusing to reset it."
+            # Stops the whole job.
             exit 1
           fi
       # No packages are installed here. ci.yml runs the tests on every push.
+      # The step that checks the services.
       - name: Collect project and provider health
+        # Runs the program that contacts each service and writes down how it is doing.
         run: node scripts/collect-status.mjs
+        # Lists the settings and private keys the checks need. GitHub fills them in from its protected store.
         env:
+          # The database address.
           SUPABASE_URL: ${{ secrets.STATUS_SUPABASE_URL }}
+          # The database key.
           SUPABASE_SECRET_KEY: ${{ secrets.STATUS_SUPABASE_SECRET_KEY }}
+          # The Sanity project to measure.
           SANITY_PROJECT_ID: ${{ vars.STATUS_SANITY_PROJECT_ID }}
+          # The Sanity collection to measure.
           SANITY_DATASET: ${{ vars.STATUS_SANITY_DATASET }}
+          # The version of Sanity's service to talk to.
           SANITY_API_VERSION: ${{ vars.STATUS_SANITY_API_VERSION }}
+          # The file space the Sanity plan allows.
           SANITY_ASSET_POOL_LIMIT_BYTES: ${{ vars.STATUS_SANITY_ASSET_POOL_LIMIT_BYTES }}
+          # The number of documents the Sanity plan allows.
           SANITY_DOCUMENT_POOL_LIMIT: ${{ vars.STATUS_SANITY_DOCUMENT_POOL_LIMIT }}
+          # The key for reading Cloudflare figures.
           CLOUDFLARE_API_TOKEN: ${{ secrets.STATUS_CLOUDFLARE_API_TOKEN }}
+          # The Cloudflare account to look at.
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.STATUS_CLOUDFLARE_ACCOUNT_ID }}
+          # The Cloudflare website zone whose replies are counted.
           CLOUDFLARE_ZONE_ID: ${{ secrets.STATUS_CLOUDFLARE_ZONE_ID }}
+          # The backend program to measure, partners-api unless another is set.
           CLOUDFLARE_WORKER_NAME: ${{ vars.STATUS_CLOUDFLARE_WORKER_NAME || 'partners-api' }}
+          # The most requests allowed in a day.
           CLOUDFLARE_DAILY_REQUEST_LIMIT: ${{ vars.STATUS_CLOUDFLARE_DAILY_REQUEST_LIMIT }}
+          # The most requests allowed in a month.
           CLOUDFLARE_MONTHLY_REQUEST_LIMIT: ${{ vars.STATUS_CLOUDFLARE_MONTHLY_REQUEST_LIMIT }}
+          # The most activity records Cloudflare allows in a day.
           CLOUDFLARE_DAILY_OBSERVABILITY_LIMIT: ${{ vars.STATUS_CLOUDFLARE_DAILY_OBSERVABILITY_LIMIT }}
+          # The most minutes of building sites that Cloudflare allows in a month.
           CLOUDFLARE_MONTHLY_BUILD_MINUTES_LIMIT: ${{ vars.STATUS_CLOUDFLARE_MONTHLY_BUILD_MINUTES_LIMIT }}
+          # How slow an answer may be before the service counts as degraded, three seconds unless changed.
           STATUS_SLOW_RESPONSE_MS: ${{ vars.STATUS_SLOW_RESPONSE_MS || '3000' }}
+          # Whether to measure the database's space and limits on every run. Normally this happens about once an hour.
           STATUS_METRICS_EVERY_RUN: ${{ vars.STATUS_METRICS_EVERY_RUN || '0' }}
+          # The key for checking the Discord bot.
           DISCORD_BOT_TOKEN: ${{ secrets.STATUS_DISCORD_BOT_TOKEN }}
+          # The key for checking the Telegram bot.
           TELEGRAM_BOT_TOKEN: ${{ secrets.STATUS_TELEGRAM_BOT_TOKEN }}
+      # Checks that the new results have the right form before they are published.
       - run: node scripts/validate-status.mjs
+      # The step that publishes the results.
       - name: Publish data independently of the site
+        # Chooses the program that runs the commands below.
         shell: bash
+        # Lists the commands to run.
         run: |
+          # Stops at the first command that fails.
           set -euo pipefail
+          # Points to the temporary folder with the results branch.
           data_dir="$RUNNER_TEMP/status-data"
+          # Copies the new service results there.
           cp public/status.json "$data_dir/status.json"
+          # Copies the new feed of incident updates there.
           cp public/feed.xml "$data_dir/feed.xml"
+          # Signs the change with GitHub's own robot name.
           git -C "$data_dir" config user.name 'github-actions[bot]'
+          # Signs it with that robot's address too.
           git -C "$data_dir" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Picks the two files to publish.
           git -C "$data_dir" add status.json feed.xml
+          # Goes on only if something has changed.
           if ! git -C "$data_dir" diff --cached --quiet; then
             # The prefix keeps Cloudflare Pages from building a preview of this data branch.
+            # Records the change, with a short explanation.
             git -C "$data_dir" commit -m '[CF-Pages-Skip] Record platform availability observations' -m 'Update measured service results, retained daily history and published incident updates.'
+            # Sends it to the results branch, where the status page reads it.
             git -C "$data_dir" push origin HEAD:status-data
           fi

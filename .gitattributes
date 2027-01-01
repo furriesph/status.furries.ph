@@ -1,2 +1,6 @@
+# Tells Git, the tool that keeps the history of the code, how to treat the files in this project.
+# It keeps line endings the same for everyone, whatever computer they use, and has no effect on the live site.
+
 # Auto detect text files and perform LF normalization
+# For every file that looks like text, stores line endings in one standard form, so Windows and Mac computers do not show false changes.
 * text=auto

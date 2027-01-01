@@ -1,16 +1,28 @@
+// These are the settings Cloudflare uses to run the status backup program in this folder.
+// They say what the program is called, how often it runs and which secrets it needs. The program restarts status checks for status.furries.ph when partners-api does not.
+
 {
   // Starts the status collector when the platform API does not. See docs/runbook.md.
   // This folder is separate from the website: Cloudflare Pages reads only the repository root.
+  // The program's name on Cloudflare.
   "name": "status-backup",
+  // The file that holds its code.
   "main": "index.mjs",
+  // Fixes how Cloudflare behaves to this date, so that later changes do not surprise the program.
   "compatibility_date": "2026-12-30",
   // No public address: only the schedule below runs this Worker.
+  // Gives the program no public web address.
   "workers_dev": false,
+  // Gives test versions no web address either.
   "preview_urls": false,
+  // Runs the program every five minutes.
   "triggers": { "crons": ["*/5 * * * *"] },
   // Values are set with "wrangler secret put". A deployment stops when one is missing.
+  // Lists the private values the program needs.
   "secrets": {
+    // The GitHub app's ID, its installation ID and its private key.
     "required": ["GITHUB_APP_ID", "GITHUB_APP_INSTALLATION_ID", "GITHUB_APP_PRIVATE_KEY"]
   },
+  // Keeps logs so that staff can see what happened.
   "observability": { "enabled": true }
 }

@@ -1,2 +1,7 @@
+# This file tells search engines what they may look at on status.furries.ph.
+# Everything is allowed, so people can find the service status page by searching.
+
+# These rules are for every search engine.
 User-agent: *
+# They may read the whole site.
 Allow: /

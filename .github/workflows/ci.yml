@@ -1,28 +1,59 @@
+# Automatic checks that run on GitHub whenever someone changes the status site's code.
+# They catch mistakes early. They only check and build the site; they do not publish it.
+
+# The name shown in GitHub's list of automatic jobs.
 name: Validate status site
+# Lists what starts the checks.
 on:
+  # Starts them when new code is sent to the project.
   push:
+    # Skips the branch that only stores service results, because it holds no code.
     branches-ignore: [status-data]
+  # Also starts them when someone proposes a change for review.
   pull_request:
+# Limits what this job may do.
 permissions:
+  # Lets it read the code but not change it.
   contents: read
+# Lists the work to do.
 jobs:
+  # One job, which checks everything.
   verify:
+    # Runs on a temporary Linux computer supplied by GitHub.
     runs-on: ubuntu-latest
+    # The steps, done in order.
     steps:
+      # Fetches a copy of the code.
       - uses: actions/checkout@v4
+      # Installs pnpm, the tool that fetches the project's building blocks. An exact copy is named so it cannot change unnoticed.
       - uses: pnpm/action-setup@41ff72655975bd51cab0327fa583b6e92b6d3061 # v4.2.0
+        # Gives that tool its settings.
         with:
+          # Chooses the exact version of pnpm.
           version: 10.9.0
+      # Installs Node, the program that runs the project's scripts.
       - uses: actions/setup-node@v4
+        # Gives Node its settings.
         with:
+          # Chooses version 22.
           node-version: 22
+          # Keeps downloaded pieces for next time, so later checks are faster.
           cache: pnpm
+      # Installs exactly the building blocks the project has recorded, and fails if the record is out of date.
       - run: pnpm install --frozen-lockfile
+      # Checks that the pieces of code fit together correctly.
       - run: pnpm typecheck
+      # Runs the automatic tests.
       - run: pnpm test
+      # Checks that the sample service results have the right form.
       - run: pnpm validate:data
+      # Builds the finished website, to prove that it can be built.
       - run: pnpm build
+      # Saves the built site with this job's results.
       - uses: actions/upload-artifact@v4
+        # Gives the saving step its settings.
         with:
+          # Names the saved bundle.
           name: status-site
+          # Says which folder to save.
           path: build/client

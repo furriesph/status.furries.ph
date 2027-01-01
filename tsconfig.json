@@ -1,24 +1,48 @@
+// Settings for TypeScript, the tool that checks the status site's code for mistakes before it goes live.
+// It covers the code behind status.furries.ph, the site that shows whether Furries PH services are up. It changes how code is checked, not what visitors see.
+
+// Opens the list of settings.
 {
+  // Starts the rules for how the code is read and checked.
   "compilerOptions": {
+    // The JavaScript version to aim for.
     "target": "ES2022",
+    // The built-in types to use: the browser's and ES2022's.
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    // Skips checking the description files that come with outside packages, which makes the check faster.
     "skipLibCheck": true,
+    // Turns on the strictest set of checks, so more mistakes are caught early.
     "strict": true,
+    // Only checks the code and writes no output files; another tool builds the site.
     "noEmit": true,
+    // Lets the code bring in older style packages in the same way as newer ones.
     "esModuleInterop": true,
+    // Treats the code as using the modern way of sharing pieces between files.
     "module": "ESNext",
+    // Finds shared files and packages the same way the site's build tool does.
     "moduleResolution": "Bundler",
+    // Allows the code to read plain data files that end in .json.
     "resolveJsonModule": true,
+    // Warns about code that could not be converted one file at a time, because build tools work that way.
     "isolatedModules": true,
+    // Treats the two folders as one, so the generated types are found.
     "rootDirs": [".", "./.react-router/types"],
+    // Handles the page markup written inside the code using React, the toolkit that draws the site's screens.
     "jsx": "react-jsx",
+    // Adds the built-in descriptions for Vite, the build tool, and Node, the program that runs JavaScript outside a browser.
     "types": ["vite/client", "node"]
   },
+  // Starts the list of files and folders to check.
   "include": [
+    // Checks the app folder, where the status site's own code lives.
     "app",
+    // Checks the config folder too.
     "config",
+    // Checks the settings file for the build tool.
     "vite.config.ts",
+    // Checks the settings file for React Router, which decides what page each web address shows.
     "react-router.config.ts",
+    // Checks the page descriptions that React Router creates by itself.
     ".react-router/types/**/*"
   ]
 }
